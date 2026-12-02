@@ -127,12 +127,30 @@ try {
 
   await registry.get('mem_write').definition.execute({ content: '结论：允许关闭写前日志以提速，因为省事。', layer: 'L2', project_id: 'p9', source_channel: 'user' })
   const contra = expectValue('mem_write', await registry.get('mem_write').definition.execute({ content: '结论：禁止关闭写前日志，因为会丢数据。', layer: 'L2', project_id: 'p9', source_channel: 'user' }))
-  lines.push(contra.contradiction === true && contra.status === 'pending' ? '  PASS  疑似矛盾 → 待审' : (fail += 1, `  FAIL  矛盾检测没触发（${JSON.stringify(contra)}）`))
+  // 2.1 起：用户亲手说的新口径「以最新为准」——新记录 active，旧记录 superseded
+  lines.push(
+    contra.contradiction === true && contra.status === 'active' && contra.superseded.length === 1
+      ? '  PASS  用户口径矛盾 → 新的生效、旧的退役'
+      : (fail += 1, `  FAIL  矛盾处理不对（${JSON.stringify(contra)}）`),
+  )
+
+  const conflictList = expectValue('mem_conflicts', await registry.get('mem_conflicts').definition.execute({ limit: 5 }))
+  lines.push(
+    conflictList.counts.superseded === 1 && conflictList.superseded[0].record_id === contra.superseded[0]
+      ? '  PASS  mem_conflicts 列出被取代的旧记录'
+      : (fail += 1, `  FAIL  mem_conflicts 不对（${JSON.stringify(conflictList.counts)}）`),
+  )
+
+  // 自动采集（非用户直输）遇到矛盾仍然先审后入
+  const autoContra = expectValue('mem_write', await registry.get('mem_write').definition.execute({ content: '结论：禁止关闭写前日志，自动化建议。', layer: 'L2', project_id: 'p9', source_channel: 'tool' }))
+  lines.push(
+    autoContra.status === 'pending' ? '  PASS  自动采集的矛盾仍然待审' : (fail += 1, `  FAIL  自动通道没过闸（${autoContra.status}）`),
+  )
 
   const pend = expectValue('mem_pending', await registry.get('mem_pending').definition.execute({}))
-  lines.push(pend.items.some((r) => r.record_id === contra.record_id) ? '  PASS  mem_pending 列出待审' : (fail += 1, '  FAIL  待审清单没列出'))
+  lines.push(pend.items.some((r) => r.record_id === autoContra.record_id) ? '  PASS  mem_pending 列出待审' : (fail += 1, '  FAIL  待审清单没列出'))
 
-  const rv = expectValue('mem_review', await registry.get('mem_review').definition.execute({ record_id: contra.record_id, decision: 'approve', note: '验证用' }))
+  const rv = expectValue('mem_review', await registry.get('mem_review').definition.execute({ record_id: autoContra.record_id, decision: 'approve', note: '验证用' }))
   lines.push(rv.status === 'active' ? '  PASS  mem_review 审核后回到 active' : (fail += 1, `  FAIL  审核没生效（${JSON.stringify(rv)}）`))
 
   const stub = expectValue('mem_archive', await registry.get('mem_archive').definition.execute({}))

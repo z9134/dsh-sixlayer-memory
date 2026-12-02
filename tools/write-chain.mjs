@@ -47,23 +47,33 @@ try {
   const s4 = store.write({ content: '决定：W2 的写入链先做两级分级（S/A），D 级诱饵库推迟到二期。', layer: 'L1', sourceChannel: 'user' })
   check('样本 4 同内容 → dedup 同一 record_id', s4.dedup === true && s4.record_id === s1.record_id, JSON.stringify(s4))
 
-  // -------- 样本 5：结论相反 → 冲突标记 + 待审 --------
-  store.write({ content: '结论：允许开启自动更新，因为省事。', layer: 'L2', projectId: 'p1', sourceChannel: 'user' })
+  // -------- 样本 5：用户口径相反 → 以最新为准（旧的退役） --------
+  const s5old = store.write({ content: '结论：允许开启自动更新，因为省事。', layer: 'L2', projectId: 'p1', sourceChannel: 'user' })
   const s5 = store.write({ content: '结论：禁止开启自动更新，因为会出事。', layer: 'L2', projectId: 'p1', sourceChannel: 'user' })
-  check('样本 5 疑似矛盾 → pending + 冲突对象', s5.contradiction === true && s5.status === 'pending' && Boolean(s5.conflict_of), JSON.stringify(s5))
+  check(
+    '样本 5 用户口径矛盾 → 新的 active、旧的 superseded',
+    s5.contradiction === true && s5.status === 'active' && s5.superseded.includes(s5old.record_id),
+    JSON.stringify(s5),
+  )
+  const afterSupersede = store.search({ query: '开启 自动更新', topK: 5 })
+  check('退役记录不再进召回', afterSupersede.every((h) => h.record_id !== s5old.record_id), `hits=${afterSupersede.length}`)
+
+  // -------- 自动采集的矛盾仍然先审后入 --------
+  const s5auto = store.write({ content: '结论：禁止开启自动更新，因为会出大事。', layer: 'L2', projectId: 'p1', sourceChannel: 'tool' })
+  check('自动通道矛盾 → pending + 冲突对象', s5auto.contradiction === true && s5auto.status === 'pending' && Boolean(s5auto.conflict_of), JSON.stringify(s5auto))
 
   // -------- 待审不参与召回，审核后参与 --------
   const beforeReview = store.search({ query: '禁止 自动更新', topK: 5 })
-  check('待审记录不进召回', beforeReview.every((h) => h.record_id !== s5.record_id), `hits=${beforeReview.length}`)
+  check('待审记录不进召回', beforeReview.every((h) => h.record_id !== s5auto.record_id), `hits=${beforeReview.length}`)
 
   const pendingList = store.pendingReview()
-  check('待审清单能列出这条', pendingList.some((r) => r.record_id === s5.record_id), JSON.stringify(pendingList.map((r) => r.record_id)))
+  check('待审清单能列出这条', pendingList.some((r) => r.record_id === s5auto.record_id), JSON.stringify(pendingList.map((r) => r.record_id)))
 
-  const reviewed = store.review(s5.record_id, 'approve', '人工确认：这是新决策，覆盖旧结论')
+  const reviewed = store.review(s5auto.record_id, 'approve', '人工确认：这是新决策，覆盖旧结论')
   check('审核 approve → active', reviewed.status === 'active', JSON.stringify(reviewed))
 
   const afterReview = store.search({ query: '禁止 自动更新', topK: 5 })
-  check('审核后进入召回', afterReview.some((h) => h.record_id === s5.record_id), `hits=${afterReview.length}`)
+  check('审核后进入召回', afterReview.some((h) => h.record_id === s5auto.record_id), `hits=${afterReview.length}`)
 
   // -------- 隔离区出口 --------
   const released = store.review(s3.record_id, 'release', '测试用：确认是样本不是真攻击')
