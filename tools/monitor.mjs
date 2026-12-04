@@ -95,6 +95,23 @@ async function snapshot() {
     snap.pr121 = { error: error.message }
   }
 
+  // 版本号 PR：合并了没有 / 有没有人回话
+  try {
+    const pr = await got('https://api.github.com/repos/zhu1090093659/dsh-community-plugins/pulls/290')
+    const comments = await got('https://api.github.com/repos/zhu1090093659/dsh-community-plugins/issues/290/comments?per_page=50')
+    const last = comments[comments.length - 1]
+    snap.pr290 = {
+      state: pr.state,
+      merged: pr.merged,
+      mergeableState: pr.mergeable_state,
+      count: comments.length,
+      lastAt: last?.created_at ?? '',
+      lastBy: last?.user?.login ?? '',
+    }
+  } catch (error) {
+    snap.pr290 = { error: error.message }
+  }
+
   try {
     const index = await got(INDEX_URL, 30000)
     const hit = (index.plugins ?? []).find((p) => p.name === PKG)
@@ -160,6 +177,18 @@ function render(prev, cur) {
       out.push(`市场 PR 评论 ${cur.pr121.count} 条（基线）`)
     } else if (cur.pr121.lastAt && cur.pr121.lastAt !== prevAt) {
       out.push(`市场 PR 有新评论：${cur.pr121.lastBy}「${cur.pr121.excerpt.slice(0, 90)}」`)
+    }
+  }
+
+  // 版本号 PR：只报状态变化和新评论
+  if (cur.pr290 && !cur.pr290.error) {
+    const p = prev?.pr290
+    const now = cur.pr290.merged ? '已合并' : cur.pr290.state === 'closed' ? '已关闭' : '待合并'
+    if (!p || p.state !== cur.pr290.state || p.merged !== cur.pr290.merged) {
+      out.push(`版本号 PR #290：${now}`)
+    }
+    if (p && cur.pr290.lastAt && cur.pr290.lastAt !== p.lastAt) {
+      out.push(`  #290 有新评论：${cur.pr290.lastBy}`)
     }
   }
 
