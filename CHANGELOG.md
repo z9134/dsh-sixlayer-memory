@@ -1,5 +1,36 @@
 # 变更记录 · dsh-sixlayer-memory（六层记忆底座）
 
+## 2.3.0 — 2026-12-05
+
+主题：**按一下说话，说完文字直接进输入框**（不再只是唤起系统听写）。
+
+### 新增
+
+- **DeepSeek 语音识别**（`lib/memory/asr.js`）：`ffmpeg` 录一段 16kHz 单声道 WAV →
+  `POST https://api.deepseek.com/v1/tools/asr` → 文字 → 粘到当前输入框。
+  - key 来源优先级：`asr.apiKey` 配置 > `DEEPSEEK_API_KEY` 环境变量 > `~/.dsh/.credentials.yaml` 的 `refs`
+  - 麦克风自动发现（`ffmpeg -list_devices`），也可用 `asr.device` 指定
+  - 硬限制与官方一致：单段 ≤120 秒、≤8MiB；**识别失败绝不删录音**，WAV 留在 `memory-data/voice/`
+  - **粘完不自动回车**（`asr.autoEnter: false`）：粘错了还能改，自动发送救不回来
+- **本地保底（B 方案）**：`asr.localCommand` 指向任意本地识别程序（sherpa-onnx / whisper.cpp 都行），
+  约定「传 wav 路径，stdout 输出文本」。云端失败（没 key / 429 / 超时）时自动降级走它，
+  并修了 Windows 子进程按 GBK 输出的乱码问题（`chcp 65001`）
+- **`mem_voice` 工具**（第 35 个）：`status` / `start` / `stop` / `file`（转写已有音频）
+- 热键动作新增 `asr`：`mem_hotkey({ action: 'asr' })` 后，**按一下开始录、再按一下结束并转写粘贴**
+
+### 修复
+
+- 热键进程生命周期：`stop()` 前先置空 `child`，旧子进程退出不再覆盖新状态
+- 热键动作 `asr` 不再被归一化成 `dictation`
+
+### 回归
+
+- 新增 `p32`（23 项）：设备解析、key 三种来源、配置三层、真机录音 2 秒、**真实调用 DeepSeek ASR
+  识别 SAPI 合成语音**、本地保底、错误路径
+- 全量 **35 个套件全绿**，工具 35 个
+
+---
+
 ## 2.2.0 — 2026-12-05
 
 主题：**按一个键就能说话**。

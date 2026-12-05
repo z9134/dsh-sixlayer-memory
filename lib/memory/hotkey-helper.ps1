@@ -26,13 +26,15 @@ public class HKHelper {
 function Invoke-Action {
   param([string]$Name)
   if ($Name -eq 'dictation') {
-    # Win+H：唤起 Windows 语音听写
+    # Win+H：唤起 Windows 语音听写。
+    # 注意按键序列必须成对：LWIN↓ H↓ H↑ LWIN↑，LWIN 是扩展键（EXTENDEDKEY=1，KEYUP=2）。
+    # 旧写法多按了一次 LWIN↓，会把 Win 键留在按下状态，后续组合键全部失灵。
     [HKHelper]::keybd_event(0x5B, 0, 1, [UIntPtr]::Zero)
-    Start-Sleep -Milliseconds 40
+    Start-Sleep -Milliseconds 50
     [HKHelper]::keybd_event(0x48, 0, 0, [UIntPtr]::Zero)
-    Start-Sleep -Milliseconds 40
+    Start-Sleep -Milliseconds 50
     [HKHelper]::keybd_event(0x48, 0, 2, [UIntPtr]::Zero)
-    [HKHelper]::keybd_event(0x5B, 0, 1, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 30
     [HKHelper]::keybd_event(0x5B, 0, 3, [UIntPtr]::Zero)
   }
 }
