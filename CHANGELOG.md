@@ -1,5 +1,28 @@
 # 变更记录 · dsh-sixlayer-memory（六层记忆底座）
 
+## 2.8.0 — 2026-12-06
+
+主题：**用嘴问，用耳朵听**——语音问完，回答由桌宠的声音念出来。
+
+### 新增
+
+- **回答转语音**（`lib/memory/tts.js`）：用 dsh-pet 装的那份 `@andresaya/edge-tts`（同一引擎、同一批音色），
+  **不需要任何 API key**：
+  - `speakable()` 把 Markdown 洗成能念的句子：丢标题行、代码块、表格分隔行、强调标记；
+    链接只念文字；超长在句号处截断加省略号
+  - 播放链路：mp3 → 有 `ffplay` 就直接播，没有就转 wav 用 `SoundPlayer`（`ffplay` 缺失也能出声）
+- **只念"语音问出来的那一轮"**：`turn/end` 里取助手最后一条回复；只有最近 5 分钟内发生过语音投递才念，
+  打字聊天不会突然出声。配置 `tts.enabled`、`tts.voice`、`tts.windowMs`
+- lifecycle 新增 `onReply` 回调（顺带把 `assistant/message` 也解析了，不只看 `user/message`）
+
+### 回归
+
+- 新增 `p34`（11 项）：标题/代码块/表格/列表/链接/强调清洗、句号处截断、空输入
+- 真机验证：edge-tts 合成 → mp3 → wav → SoundPlayer 播放成功
+- 全量 **37 个套件全绿**
+
+---
+
 ## 2.7.0 — 2026-12-06
 
 主题：**桌宠接上记忆**——它终于记得你的事了。
