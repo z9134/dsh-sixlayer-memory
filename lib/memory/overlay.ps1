@@ -1,5 +1,6 @@
-# overlay.ps1 -- always-on-top subtitle bar for streaming speech recognition.
-# Polls a UTF-8 text file and shows its content. Exit when the file disappears.
+﻿# overlay.ps1 -- always-on-top subtitle bar for streaming speech recognition.
+# Transparent by design: only the text is visible, with a soft shadow so it stays
+# readable over any background. Polls a UTF-8 text file; exits when it disappears.
 # Usage: powershell -STA -NoProfile -ExecutionPolicy Bypass -File overlay.ps1 -Path <file> -Title <text>
 param(
   [Parameter(Mandatory = $true)][string]$Path,
@@ -11,38 +12,52 @@ Add-Type -AssemblyName PresentationFramework
 Add-Type -AssemblyName PresentationCore
 Add-Type -AssemblyName WindowsBase
 
+function Brush([string]$hex) {
+  return [System.Windows.Media.BrushConverter]::new().ConvertFromString($hex)
+}
+
 $w = New-Object System.Windows.Window
 $w.WindowStyle = 'None'
 $w.AllowsTransparency = $true
-$w.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#E6141A22')
+$w.Background = [System.Windows.Media.Brushes]::Transparent
 $w.Topmost = $true
 $w.ShowInTaskbar = $false
 $w.ResizeMode = 'NoResize'
-$w.Width = 940
-$w.Height = 96
-$screen = [System.Windows.SystemParameters]::PrimaryScreenWidth
-$w.Left = ($screen - 940) / 2
-$w.Top = [System.Windows.SystemParameters]::PrimaryScreenHeight - 220
+$w.Width = 1000
+$w.Height = 132
+$w.Left = ([System.Windows.SystemParameters]::PrimaryScreenWidth - 1000) / 2
+$w.Top = [System.Windows.SystemParameters]::PrimaryScreenHeight - 240
 
-$border = New-Object System.Windows.Controls.Border
-$border.CornerRadius = [System.Windows.CornerRadius]::new(14)
-$border.Padding = [System.Windows.Thickness]::new(20, 10, 20, 10)
-$border.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#F21B2330')
-
+# 只有文字，没有底板；靠阴影保证任何背景上都看得清
 $stack = New-Object System.Windows.Controls.StackPanel
+$stack.HorizontalAlignment = 'Center'
+$stack.VerticalAlignment = 'Bottom'
+$stack.Margin = [System.Windows.Thickness]::new(0, 0, 0, 6)
+
 $tip = New-Object System.Windows.Controls.TextBlock
 $tip.Text = $Title
 $tip.FontSize = 12
-$tip.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#88FFFFFF')
-$tip.Margin = [System.Windows.Thickness]::new(0, 0, 0, 4)
+$tip.Foreground = Brush '#B3FFFFFF'
+$tip.HorizontalAlignment = 'Center'
+$tip.Margin = [System.Windows.Thickness]::new(0, 0, 0, 2)
+$tipShadow = New-Object System.Windows.Media.Effects.DropShadowEffect
+$tipShadow.Color = [System.Windows.Media.Colors]::Black
+$tipShadow.BlurRadius = 4
+$tipShadow.ShadowDepth = 0
+$tipShadow.Opacity = 0.95
+$tip.Effect = $tipShadow
+
 $tb = New-Object System.Windows.Controls.TextBlock
-$tb.FontSize = 24
+$tb.FontSize = 30
+$tb.FontWeight = 'SemiBold'
 $tb.TextWrapping = 'Wrap'
-$tb.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#FFFFFFFF')
+$tb.TextAlignment = 'Center'
+$tb.Foreground = Brush '#FFFFFFFF'
+$tb.Effect = $tipShadow.Clone()
+
 $stack.Children.Add($tip) | Out-Null
 $stack.Children.Add($tb) | Out-Null
-$border.Child = $stack
-$w.Content = $border
+$w.Content = $stack
 
 $timer = New-Object System.Windows.Threading.DispatcherTimer
 $timer.Interval = [TimeSpan]::FromMilliseconds(120)
