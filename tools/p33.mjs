@@ -81,6 +81,25 @@ await sleep(600)
 ok('注册：始终没有服务 → unavailable', bridge2.status().state === 'unavailable', JSON.stringify(bridge2.status()))
 bridge2.stop()
 
+// ---------- 8. capture：只收"像长期约定"的话 ----------
+import { createCapture } from '../lib/memory/pet-bridge.js'
+import { extractCandidates } from '../lib/memory/lifecycle.js'
+
+const cap = createCapture({ store, extractCandidates, logger: () => {} })
+await cap({ petId: 'main', userText: '记住：我打游戏不能超过晚上十二点，熬夜第二天没精神。' })
+await cap({ petId: 'main', userText: '哈哈哈哈你太可爱了吧' })
+await cap({ petId: 'main', userText: '嗯' })
+const pend = store.pendingReview(20)
+const capRows = pend.filter((r) => (r.reason ?? '').length >= 0 && String(r.summary ?? '').includes('十二点'))
+ok('capture：约定句进待审', capRows.length === 1, JSON.stringify(pend.map((r) => r.summary)))
+ok('capture：闲聊不写库', pend.every((r) => !String(r.summary ?? '').includes('可爱')), JSON.stringify(pend.map((r) => r.summary)))
+ok('capture：写入计数只算真写进去的', cap.stats().writes === 1, JSON.stringify(cap.stats()))
+ok('capture：进的是 pending（过闸门）', capRows[0]?.status === 'pending', capRows[0]?.status)
+
+const capOff = createCapture({ store, extractCandidates, enabled: false })
+await capOff({ petId: 'main', userText: '记住：我星期天要早起。' })
+ok('capture：enabled=false 时一条不写', capOff.stats().writes === 0 && store.pendingReview(50).every((r) => !String(r.summary ?? '').includes('星期天')))
+
 store.close()
 fs.rmSync(dir, { recursive: true, force: true })
 console.log(`\nP33 ${fail === 0 ? 'OK' : 'FAIL'}  pass=${pass} fail=${fail}`)
