@@ -1,5 +1,27 @@
 # 变更记录 · dsh-sixlayer-memory（六层记忆底座）
 
+## 2.6.0 — 2026-12-05
+
+主题：**说话时自动带上屏幕截图**——打游戏问"这里怎么走"，它得先看得见。
+
+### 新增
+
+- **截屏随语音一起投递**（`lib/memory/screen.js`）：语音识别完成后用 ffmpeg `gdigrab` 抓一张当前屏幕，
+  缩到 1280 宽 JPEG（约 150KB），作为 `{type:'image', source:{type:'base64'}}` 和文字一起塞进消息。
+  打游戏问路、看报错弹窗这类问题，终于不用先描述画面。
+  - 配置 `screen.enabled`（默认 true）、`screen.width`
+  - 截图失败就退回纯文本，不影响消息本身
+  - 审计里多记 `shot_bytes`
+- **兜底消息构造器**（`fallbackUserMessageWithContent`）：`dsh-llm` 解析不到时（日志里的 `factory=fallback`）
+  也能构造带图片消息，而不是永远退回"粘剪贴板"
+
+### 回归
+
+- 真机截屏：157KB JPEG，画面正常
+- 全量 35 个套件全绿，工具 35 个
+
+---
+
 ## 2.5.5 — 2026-12-05
 
 修「长按热键导致整个 App 重启」。
