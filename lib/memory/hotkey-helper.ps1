@@ -5,7 +5,8 @@ param(
   [Parameter(Mandatory = $true)][string]$Key,
   [int]$Mods = 1,
   [int]$Vk = 0,
-  [string]$Action = 'none'
+  [string]$Action = 'none',
+  [int]$OwnerPid = 0
 )
 
 $ErrorActionPreference = 'Stop'

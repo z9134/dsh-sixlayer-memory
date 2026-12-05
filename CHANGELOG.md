@@ -1,5 +1,34 @@
 # 变更记录 · dsh-sixlayer-memory（六层记忆底座）
 
+## 2.5.3 — 2026-12-05
+
+修「按热键一点声音都没有」：热键被上一次留下的孤儿进程占着。
+
+### 修复
+
+- **孤儿 helper 占着热键**：DSH 重启时父进程换了，但 `hotkey-helper.ps1` 的 PowerShell 子进程不会跟着死，
+  继续持有 `Alt+V`，新实例注册直接 `REGFAIL` → 整个动作不执行，连提示音都没有。
+  现在启动前先清理 **owner 不是自己** 的 helper（helper 启动时带 `-OwnerPid` 标记，只杀别的进程，不杀同进程的兄弟 listener）。
+- **状态文案**：`mem_hotkey` 原来无论什么动作都写"唤起系统听写"，现在按 `stream / asr / dictation` 分别描述。
+
+### 回归
+
+- `p31` 同进程冲突用例仍然有效 · 全量 35 个套件全绿
+
+---
+
+## 2.5.2 — 2026-12-05
+
+修「按热键只响一声低音，没有字幕条」：模型名传空串把默认值顶掉了。
+
+- 调用方写 `config.stream?.model ?? ''` 传进来是 `''`，而 `function f({name = DEFAULT_MODEL})` 的空默认只在
+  `undefined` 时生效 → 路径拼成 `...\models\`（少一段），`existsSync` 恒 false → 判定"没装模型"，
+  `start()` 立刻失败，只响错误音。
+- 修法：`const modelName = (typeof name === 'string' && name.trim()) || DEFAULT_MODEL`
+- 字幕条本身单独验证过：置顶 WPF 小窗，内容实时刷新正常
+
+---
+
 ## 2.5.1 — 2026-12-05
 
 修「按热键没反应」：流式模型在宿主进程里找不到。
