@@ -1,5 +1,19 @@
 # 变更记录 · dsh-sixlayer-memory（六层记忆底座）
 
+## 2.3.2 — 2026-12-05
+
+修「识别出来了但没粘进输入框、也没提示音」——两处都是进程环境问题。
+
+### 修复
+
+- **粘贴**：`keybd_event` 从独立进程发 Ctrl+V，在 Electron 窗口里收不到（用户实测要手动按）。
+  改用 `System.Windows.Forms.SendKeys::SendWait('^v')`（走"当前活动窗口"的正路），
+  失败时再回退到 `keybd_event` 老路，两条都失败才报错。
+- **提示音**：`[Console]::Beep` 在隐藏窗口的 PowerShell 里没有控制台，调用直接哑掉。
+  改用 `System.Media.SoundPlayer` 播系统自带 wav（开始 `Windows Notify.wav`、结束 `Windows Notify Calendar.wav`）。
+
+---
+
 ## 2.3.1 — 2026-12-05
 
 修两个让「按一下说话」实际不可用的问题（2.3.0 当天发现）。
