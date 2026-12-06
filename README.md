@@ -11,7 +11,7 @@
 dsh plugin --profile desktop add dsh-sixlayer-memory
 ```
 
-**当前版本**：2.14.0 · **37 个工具** · schema v9 · 零外部依赖 · 回归 38 个套件全绿
+**当前版本**：2.15.0 · **37 个工具** · schema v9 · 零外部依赖 · 回归 39 个套件全绿
 
 📦 [npm](https://www.npmjs.com/package/dsh-sixlayer-memory) · 🎬 [40 秒介绍视频](media/intro-40s.mp4) · 📝 [变更记录](CHANGELOG.md)
 
@@ -35,6 +35,35 @@ dsh plugin --profile desktop add dsh-sixlayer-memory
 1. **先审后记**：不是用户亲手打的字，一律 `pending`，审核后才可信。
 2. **S 级不出库**：凭证/隐私判 S，注入、检索、联想、API、QQ 回复全路径不带正文。
 3. **每个动作留痕**：写入/读取/注入/召回都有审计行，篡改一眼可见。
+
+---
+
+## 按住说话，松手就发
+
+除了记忆，这个插件还带一条完整的语音链路（本地流式识别，离线免费）：
+
+| 键 | 作用 |
+|---|---|
+| `Alt + V` | 按住说话 → 松开 → 发给助手（**自动带当前屏幕截图**） |
+| `Alt + C` | 按住说话 → 松开 → 发给桌宠（装了 `dsh-pet` 时，同样带截图） |
+
+细节：
+
+- **不用点输入框**：文字直接作为消息投递进会话，不看光标在哪
+- **边说边出字**：本地 sherpa-onnx 流式解码，字幕条浮在屏幕底部（全透明，不挡画面）
+- **开口即打断**：它正在念回答时你一开口，播放立刻停
+- **热词纠错**：`后世第三关 → 后室第三关`（同音组 + 长词优先，不会把「后面」改坏）
+- **持续看屏**：`mem_screen({ action: 'on' })` 后每 2 秒截一帧滚动保留，提问时带最近两帧
+
+切换识别引擎：
+
+```bash
+mem_hotkey({ action: 'stream' })   # 本地流式（默认，离线、边说边出字）
+mem_hotkey({ action: 'asr' })      # DeepSeek 云端（说完一次性出，更准）
+mem_hotkey({ action: 'dictation' })  # Windows 系统听写
+```
+
+> 语音模型（53MB）与 native 运行时不在 npm 包里，按需下载到 `~/.dsh/memory-core/`。
 
 ---
 

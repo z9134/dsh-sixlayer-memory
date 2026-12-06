@@ -1,1 +1,105 @@
-![Six memory layers recalled into the conversation, writes passing a review gate, everything on an audit chain](preview.svg)
+![Six memory layers: layered storage feeds recall; writes pass a gate; every action leaves an audit chain](preview.svg)
+
+# Six-Layer Memory
+
+**Memory that survives the session.** A layered, local-first memory store, a hold-to-talk voice loop,
+and an assistant that can actually see your screen.
+
+Most agents forget everything when a new session starts. This plugin keeps memory in a local SQLite
+database organised in six layers, so the agent remembers who you are, what you are building, and which
+mistakes you already paid for — with an audit trail for every write.
+
+## What it fixes
+
+- **Amnesia between sessions**: project context, agreements and past pitfalls have to be repeated
+- **Opaque cloud memory**: you cannot read it, edit it, or reliably delete it
+- **Slow input**: voice is faster than typing, but most voice input is online, paid, or paste-only
+
+## Three core capabilities
+
+### 1. Six-layer memory with automatic recall
+
+Before every turn the plugin searches the local store (FTS5 + Chinese bigrams) and injects the most
+relevant records into context. Writes walk a full chain: channel × identity trust → poison/credential
+scan → value gate → S/A classification → dedupe → conflict detection.
+
+- **Gate axiom**: anything not said by you directly goes to a review queue first (`mem_pending` / `mem_review`)
+- **Newest wins**: when a new statement contradicts an old one, the new record becomes active and the old
+  one is demoted to `superseded` (kept, traceable)
+- **Time decay**: 120-day half-life; old memories sink, recalled ones rise again
+
+### 2. Hold to talk, release to send
+
+Global hotkey → local streaming ASR (sherpa-onnx) → live transcription → released text is delivered
+straight into the session.
+
+- **No focus, no composer**: the text is injected as a user message
+- **Screenshot attached**: ask "which way do I go" and it can actually see the frame
+- **Term correction**: `后世第三关 → 后室第三关`, without corrupting similar-looking words
+- **Barge-in**: start speaking and the current spoken answer stops
+
+### 3. Desktop-pet bridge (when `dsh-pet` is installed)
+
+- The pet queries memory before answering: it knows where you were stuck
+- Agreements mentioned to the pet land in the review queue
+- `Alt+C` talks to the pet directly, screenshots included
+
+## Quick start
+
+```bash
+dsh plugin add dsh-sixlayer-memory
+```
+
+| Key | Action |
+|---|---|
+| `Alt + V` | Hold to talk → release → sent to the assistant (with screenshot) |
+| `Alt + C` | Hold to talk → release → sent to the desktop pet |
+
+## Configuration
+
+```yaml
+hotkey:
+  key: Alt+V
+  mode: ptt           # ptt = push-to-talk, toggle = press to start / press to stop
+screen:
+  enabled: true
+pet:
+  hotkeyKey: Alt+C
+tts:
+  enabled: true
+```
+
+ASR engines are swappable at runtime:
+
+```bash
+mem_hotkey({ action: 'stream' })    # local streaming (offline, free, live text)
+mem_hotkey({ action: 'asr' })       # DeepSeek cloud ASR (accurate, returns after you stop)
+```
+
+## Privacy
+
+- **Everything is local**: `dsh-memory-data/db/memory.db` (SQLite) — back it up or delete it
+- **S-level isolation**: credentials never enter recall or injection unless explicitly requested
+- **Audit chain**: hash-chained appends; tampering is detectable (`mem_audit` deep)
+- **Screenshots stay local** unless you hold the hotkey to ask a question
+- **No silent networking**: local model by default, cloud only if you choose the `asr` action
+
+## Compatibility
+
+- Windows / macOS / Linux (the voice hotkey is Windows-only for now)
+- DSH `>=0.2.0-rc.1 <0.3.0-0`
+- Optional: `dsh-pet` (pet bridge), `ffmpeg` (voice and screenshots; bundled with DSH Desktop)
+- Speech model is downloaded separately (~53MB, into `~/.dsh/memory-core/models/`), never shipped in the package
+
+## FAQ
+
+**Why isn't the speech model bundled?**
+The native runtime plus model is >100MB, and the memory features never need it. It is an opt-in download;
+the plugin locates it automatically once present.
+
+**Can it remember the wrong thing?**
+That is exactly what the gate, the review queue and the audit chain exist for. Auto-captured content is
+always `pending` until you approve it.
+
+**Can I export?**
+Yes — `memory.db` is plain SQLite.
