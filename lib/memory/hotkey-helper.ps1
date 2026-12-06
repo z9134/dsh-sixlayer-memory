@@ -1,12 +1,19 @@
-﻿# hotkey-helper.ps1 -- registers one global hotkey and prints PRESS on each hit.
-# Zero dependency: RegisterHotKey + thread message loop.
-# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File hotkey-helper.ps1 -Key V -Mods 1
+﻿# hotkey-helper.ps1 -- hotkey helper for memory-core.
+#
+# Two modes:
+#   toggle (default): RegisterHotKey + message loop, prints "PRESS" on every hit
+#   ptt            : polls GetAsyncKeyState, prints "DOWN" / "UP" (push-to-talk)
+#
+# Usage:
+#   powershell -NoProfile -ExecutionPolicy Bypass -File hotkey-helper.ps1 -Key V -Mods 1 -Action dictation -OwnerPid 123
+#   powershell -NoProfile -ExecutionPolicy Bypass -File hotkey-helper.ps1 -Mode ptt -Key C -Mods 1 -OwnerPid 123
 param(
   [Parameter(Mandatory = $true)][string]$Key,
   [int]$Mods = 1,
   [int]$Vk = 0,
   [string]$Action = 'none',
-  [int]$OwnerPid = 0
+  [int]$OwnerPid = 0,
+  [string]$Mode = 'toggle'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -19,6 +26,7 @@ public class HKHelper {
   [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
   [DllImport("user32.dll")] public static extern int GetMessage(out MSG lpMsg, IntPtr hWnd, uint min, uint max);
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vKey);
   [StructLayout(LayoutKind.Sequential)] public struct POINT { public int x; public int y; }
   [StructLayout(LayoutKind.Sequential)] public struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam; public IntPtr lParam; public uint time; public POINT pt; }
 }
@@ -27,9 +35,6 @@ public class HKHelper {
 function Invoke-Action {
   param([string]$Name)
   if ($Name -eq 'dictation') {
-    # Win+H：唤起 Windows 语音听写。
-    # 注意按键序列必须成对：LWIN↓ H↓ H↑ LWIN↑，LWIN 是扩展键（EXTENDEDKEY=1，KEYUP=2）。
-    # 旧写法多按了一次 LWIN↓，会把 Win 键留在按下状态，后续组合键全部失灵。
     [HKHelper]::keybd_event(0x5B, 0, 1, [UIntPtr]::Zero)
     Start-Sleep -Milliseconds 50
     [HKHelper]::keybd_event(0x48, 0, 0, [UIntPtr]::Zero)
@@ -51,8 +56,37 @@ if ($Vk -gt 0) {
     if ($n -ge 1 -and $n -le 24) { $code = 0x70 + ($n - 1) }
   }
 }
-
 if ($code -eq 0) { Write-Output "BADKEY"; exit 2 }
+
+function Test-Mods {
+  param([int]$want)
+  if (($want -band 2) -and -not ([HKHelper]::GetAsyncKeyState(0x11) -band 0x8000)) { return $false } # Ctrl
+  if (($want -band 1) -and -not ([HKHelper]::GetAsyncKeyState(0x12) -band 0x8000)) { return $false } # Alt
+  if (($want -band 4) -and -not ([HKHelper]::GetAsyncKeyState(0x10) -band 0x8000)) { return $false } # Shift
+  if (($want -band 8) -and -not (([HKHelper]::GetAsyncKeyState(0x5B) -band 0x8000) -or ([HKHelper]::GetAsyncKeyState(0x5C) -band 0x8000))) { return $false } # Win
+  return $true
+}
+
+if ($Mode -eq 'ptt') {
+  Write-Output "READY"
+  [Console]::Out.Flush()
+  $down = $false
+  while ($true) {
+    $pressed = ([HKHelper]::GetAsyncKeyState($code) -band 0x8000) -ne 0
+    $modsOk = Test-Mods -want $Mods
+    $active = $pressed -and $modsOk
+    if ($active -and -not $down) {
+      $down = $true
+      Write-Output "DOWN"
+      [Console]::Out.Flush()
+    } elseif (-not $active -and $down) {
+      $down = $false
+      Write-Output "UP"
+      [Console]::Out.Flush()
+    }
+    Start-Sleep -Milliseconds 25
+  }
+}
 
 if (-not [HKHelper]::RegisterHotKey([IntPtr]::Zero, 1, [uint32]$Mods, [uint32]$code)) {
   Write-Output "REGFAIL"

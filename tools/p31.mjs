@@ -49,6 +49,25 @@ ${downs}; Start-Sleep -Milliseconds 60; ${ups}
   execFileSync('powershell.exe', ['-NoProfile', '-Command', script], { windowsHide: true, timeout: 15000 })
 }
 
+/** 按住一段时间再松开（给 PTT 用例）。 */
+function pressComboHold(mods, vk, holdMs) {
+  const keys = []
+  if (mods & 2) keys.push(0x11)
+  if (mods & 1) keys.push(0x12)
+  if (mods & 4) keys.push(0x10)
+  if (mods & 8) keys.push(0x5B)
+  const downs = [...keys, vk].map((k) => `[K]::keybd_event(${k},0,0,[UIntPtr]::Zero)`).join(';')
+  const ups = [vk, ...[...keys].reverse()].map((k) => `[K]::keybd_event(${k},0,2,[UIntPtr]::Zero)`).join(';')
+  const script = `
+Add-Type @"
+using System;using System.Runtime.InteropServices;
+public class K { [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra); }
+"@
+${downs}; Start-Sleep -Milliseconds ${Number(holdMs) || 500}; ${ups}
+`
+  execFileSync('powershell.exe', ['-NoProfile', '-Command', script], { windowsHide: true, timeout: 20000 })
+}
+
 const events = []
 const listener = new HotkeyListener({ key: 'Ctrl+Alt+Shift+F11', action: 'none', onEvent: (ev) => events.push(ev) })
 const started = listener.start()
@@ -82,7 +101,23 @@ const bad = new HotkeyListener({ key: 'V', action: 'none' })
 const badStart = bad.start()
 ok('非法热键：start 返回 ok:false 而不是抛异常', badStart.ok === false && Boolean(badStart.reason), JSON.stringify(badStart))
 
-// ---------- 5. 配置三层合并 ----------
+// ---------- 5. PTT（按住说话）：按下/松开两个事件 ----------
+const pttEvents = []
+const ptt = new HotkeyListener({ key: 'Ctrl+Alt+Shift+F10', action: 'none', mode: 'ptt', onEvent: (ev) => pttEvents.push(ev.type) })
+const pttStart = ptt.start()
+ok('PTT：启动', pttStart.ok === true, JSON.stringify(pttStart))
+for (let i = 0; i < 40 && ptt.state !== 'ready'; i += 1) await sleep(250)
+ok('PTT：进入 ready', ptt.state === 'ready', `${ptt.state} / ${ptt.lastError}`)
+if (ptt.state === 'ready') {
+  // 按住 600ms 再松开
+  pressComboHold(2 | 1 | 4, 0x79, 600)
+  for (let i = 0; i < 30 && pttEvents.length < 2; i += 1) await sleep(150)
+  ok('PTT：收到 down 和 up', pttEvents.includes('down') && pttEvents.includes('up'), JSON.stringify(pttEvents))
+  ok('PTT：down 在 up 之前', pttEvents.indexOf('down') < pttEvents.indexOf('up'), JSON.stringify(pttEvents))
+}
+ptt.stop()
+
+// ---------- 6. 配置三层合并 ----------
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
