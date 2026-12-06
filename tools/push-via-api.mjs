@@ -13,14 +13,17 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { readKeys, installRedaction } from './keys.mjs'
 
 const OWNER = 'z9134'
 const REPO = 'dsh-sixlayer-memory'
 const ROOT = process.env.REPO_ROOT ?? 'D:/001/CH002/dsh-memory-core'
-const TOKEN = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN ?? ''
+// 令牌只从环境变量或 keys.mjs 拿，绝不在命令行里拼
+const KEYS = installRedaction(readKeys())
+const TOKEN = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN ?? KEYS.github ?? ''
 
 if (!TOKEN) {
-  console.error('缺少 GITHUB_TOKEN。先在 https://github.com/settings/tokens 建一个勾了 repo 的 token，然后：')
+  console.error('缺少 GitHub 令牌。放一个 token 到密钥文件（keys.mjs 会自己去读），或：')
   console.error("  $env:GITHUB_TOKEN='ghp_...'")
   console.error('  node tools/push-via-api.mjs')
   process.exit(2)
