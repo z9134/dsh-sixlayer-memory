@@ -61,6 +61,7 @@ dsh plugin add dsh-sixlayer-memory
 | `mem_check` | 体量体检（待审积压、审计链一致性） |
 | `mem_hotkey` | 改热键、切换按住/双击模式 |
 | `mem_voice` / `mem_screen` / `mem_terms` | 语音状态 / 持续看屏 / 热词词典 |
+| `mem_setup` | 语音链路体检与补装（模型不随包发布） |
 | `mem_audit` | 审计链追溯 |
 
 ## 配置

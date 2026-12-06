@@ -11,7 +11,7 @@
 dsh plugin --profile desktop add dsh-sixlayer-memory
 ```
 
-**当前版本**：2.18.0 · **38 个工具** · schema v9 · 零外部依赖 · 回归 42 个套件全绿
+**当前版本**：2.19.0 · **38 个工具** · schema v9 · 零外部依赖 · 回归 43 个套件全绿
 
 📦 [npm](https://www.npmjs.com/package/dsh-sixlayer-memory) · 🎬 [40 秒介绍视频](media/intro-40s.mp4) · 📝 [变更记录](CHANGELOG.md)
 
