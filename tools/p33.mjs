@@ -100,6 +100,21 @@ const capOff = createCapture({ store, extractCandidates, enabled: false })
 await capOff({ petId: 'main', userText: '记住：我星期天要早起。' })
 ok('capture：enabled=false 时一条不写', capOff.stats().writes === 0 && store.pendingReview(50).every((r) => !String(r.summary ?? '').includes('星期天')))
 
+// ---------- 9. 地址发现 ----------
+import { discoverPetBaseUrl, listeningPortsOf, resetPetBaseUrl } from '../lib/memory/pet-bridge.js'
+
+const ports = await listeningPortsOf(process.pid)
+ok('发现：查询本进程监听端口不抛错', Array.isArray(ports), JSON.stringify(ports))
+
+resetPetBaseUrl()
+const viaEnv = await discoverPetBaseUrl({ env: { DSH_WEB_URL: 'http://127.0.0.1:9999/x' }, pid: 0, logger: () => {} })
+ok('发现：环境变量优先且归一成 origin', viaEnv === 'http://127.0.0.1:9999', viaEnv)
+
+resetPetBaseUrl()
+const none = await discoverPetBaseUrl({ env: {}, pid: 0, logger: () => {} })
+ok('发现：什么都没找到时返回空串', none === '', none)
+resetPetBaseUrl()
+
 store.close()
 fs.rmSync(dir, { recursive: true, force: true })
 console.log(`\nP33 ${fail === 0 ? 'OK' : 'FAIL'}  pass=${pass} fail=${fail}`)
