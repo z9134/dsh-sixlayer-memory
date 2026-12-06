@@ -1,6 +1,6 @@
 {
   "name": "dsh-sixlayer-memory",
-  "version": "2.11.1",
+  "version": "2.11.2",
   "private": false,
   "description": "DSH 工作台：六层记忆底座（每轮自动召回 + 候选沉淀 + 闸门审计）+ 零件化，支持 QQ 随身使用。",
   "type": "module",
