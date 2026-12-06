@@ -1,5 +1,32 @@
 # 变更记录 · dsh-sixlayer-memory（六层记忆底座）
 
+## 2.12.1 — 2026-12-06
+
+修「`Alt+V` 说完，字只是出现在输入框，没有发出去」。
+
+### 根因
+
+`02:45` 的日志：
+
+```
+stream: 切换失败 factory is not defined
+```
+
+重构 `deliverVoiceText` 时把 `factory` 改名成了 `dshFactory` + `buildUserMessage`，
+但**条件判断里还留着 `&& factory`** → 抛 `ReferenceError` → 整条投递失败 → 回退到"粘到输入框"。
+`toggleVoice`（DeepSeek 整段识别那条）也有同样的 null factory 问题。
+
+### 修复
+
+- 去掉残留的 `factory` 引用
+- 两处投递都改用**兜底构造器**（`fallbackUserMessageWithContent`）：解析不到 dsh-llm 时也能投递
+
+### 回归
+
+- 全量 37 个套件全绿
+
+---
+
 ## 2.12.0 — 2026-12-06
 
 主题：**两个键都能看图**。
