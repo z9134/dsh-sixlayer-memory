@@ -1,5 +1,40 @@
 # 变更记录 · dsh-sixlayer-memory（六层记忆底座）
 
+## 2.20.0 — 2026-12-13
+
+主题：**为 DSH 0.3 做好准备，让不兼容看得见。**
+
+### 背景
+
+```
+@deepseek-ai/dsh  dist-tags
+  next   = 0.3.0-rc.1     ← 已有 RC
+  latest = 0.2.2-rc.5     ← 本机在跑这个
+```
+
+而我们的 `engines.dsh` 是 `>=0.2.0-rc.1 <0.3.0-0`——**0.3 一发布就会被挡住装不上**。
+
+### 做了什么
+
+1. **engines 放开到 `<0.4.0-0`**：版本号是死门槛，不该替用户决定能不能装。
+2. **宿主能力自检（`lib/memory/compat.js`）**：把"插件依赖的宿主形状"逐个探一遍——
+   `ctx.effect` / `ctx.provide` / `ctx.on` / `webServer.register` / `connection.call` /
+   `commands.register` / `petApi7340` / 消息构造器。
+   - 启动时写一条 diag：`compat: 宿主能力齐全（8 项）` 或 `compat: 缺：webServer`
+   - 核心项缺失 → `ok=false`；可选服务（connection/commands/pet/llm）缺失只记不判死
+   - `mem_setup` 的体检把宿主项一起列出来（面板"环境体检"也能看到）
+   - `ctx.get` 抛异常也不会把插件带崩
+3. **兼容性依据**：看 0.3.0-rc.1 的文档，`agent.followup(content)`、`session/event`、
+   `ctx.get/provide`、`webserver` 层都还在；所以先放开 + 探针，等真跑在 0.3 上再按 diag 修。
+
+### 回归
+
+- 新增 `p41`（14 项）：完整 ctx、缺核心项点名、可选项不判死、`ctx.get` 抛异常不崩、
+  engines 放开、体检合体
+- 全量 **44 个套件全绿**
+
+---
+
 ## 2.19.0 — 2026-12-06
 
 主题：**给语音立一把尺子**，顺手把面板补完整。
