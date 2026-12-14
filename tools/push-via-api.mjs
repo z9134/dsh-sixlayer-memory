@@ -12,6 +12,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { readKeys, installRedaction } from './keys.mjs'
 
@@ -131,6 +132,26 @@ async function uploadBlob(rel) {
   return blob.sha
 }
 
+/** 本地算 git blob sha（和远端 tree 里的 sha 可直接比较），用来跳过没变的文件。 */
+function gitBlobSha(buf) {
+  return createHash('sha1').update(`blob ${buf.length}\0`).update(buf).digest('hex')
+}
+
+/** 拿远端 main 的 tree（path -> sha），拿不到就返回空表（退化成全量上传）。 */
+async function remoteTree() {
+  try {
+    const head = await call('GET', `/repos/${OWNER}/${REPO}/git/refs/heads/main`)
+    const tree = await call('GET', `/repos/${OWNER}/${REPO}/git/trees/${head.object.sha}?recursive=1`)
+    const map = new Map()
+    for (const e of tree.tree ?? []) {
+      if (e.type === 'blob') map.set(e.path, e.sha)
+    }
+    return map
+  } catch {
+    return new Map()
+  }
+}
+
 async function main() {
   const me = await call('GET', '/user')
   if (me.login !== OWNER) throw new Error(`token 属于 ${me.login}，不是 ${OWNER}`)
@@ -140,23 +161,34 @@ async function main() {
   await bootstrapIfEmpty()
 
   const files = trackedFiles()
-  console.log(`本地文件：${files.length} 个`)
+  // 增量上传：只传内容变了的文件。之前每次都全量上传 190+ 个 blob，一会儿就触发限流。
+  const remote = await remoteTree()
+  const pending = []
+  const reused = []
+  for (const rel of files) {
+    const relPath = rel.split(path.sep).join('/')
+    const buf = fs.readFileSync(path.join(ROOT, rel))
+    const localSha = gitBlobSha(buf)
+    if (remote.get(relPath) === localSha) reused.push({ path: relPath, mode: '100644', type: 'blob', sha: localSha })
+    else pending.push({ rel, relPath, buf, localSha })
+  }
+  console.log(`本地文件：${files.length} 个 · 未变 ${reused.length} 个 · 待上传 ${pending.length} 个`)
 
-  const entries = []
+  const entries = [...reused]
   let done = 0
-  const concurrency = 4
+  const concurrency = 3
   let cursor = 0
   async function worker() {
-    while (cursor < files.length) {
-      const rel = files[cursor++]
-      const sha = await uploadBlob(rel)
-      entries.push({ path: rel.split(path.sep).join('/'), mode: '100644', type: 'blob', sha })
+    while (cursor < pending.length) {
+      const item = pending[cursor++]
+      const sha = await uploadBlob(item.rel)
+      entries.push({ path: item.relPath, mode: '100644', type: 'blob', sha })
       done += 1
-      if (done % 20 === 0) console.log(`  已上传 ${done}/${files.length}`)
+      if (done % 10 === 0) console.log(`  已上传 ${done}/${pending.length}`)
     }
   }
   await Promise.all(Array.from({ length: concurrency }, worker))
-  console.log(`  已上传 ${done}/${files.length}`)
+  console.log(`  已上传 ${done}/${pending.length}`)
 
   const tree = await call('POST', `/repos/${OWNER}/${REPO}/git/trees`, { tree: entries })
   const message = execFileSync('git', ['-C', ROOT, 'log', '-1', '--pretty=%s'], { encoding: 'utf8' }).trim()
