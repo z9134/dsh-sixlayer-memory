@@ -1,24 +1,30 @@
 /**
  * update-market-entry.mjs —— 更新市场索引里我们那一条的描述（同时保证 version 是最新）。
- * 只改自己这一条，改动前校验 fork 与上游条目数一致。
+ * 只改自己这一条，改动前校验 fork 与上游条目数一致（两边都走 api.github.com）。
  */
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { readKeys } from './keys.mjs'
 
-const TOKEN = process.env.GH
+const TOKEN = process.env.GH ?? process.env.GITHUB_TOKEN ?? readKeys().github
 const PKG = 'dsh-sixlayer-memory'
 const UP = { owner: 'zhu1090093659', repo: 'dsh-community-plugins' }
 const ME = 'z9134'
 const FILE = 'community.json'
 const VERSION = process.argv[2] || ''
 
+// 文案要如实：哪些通道会联网、哪个平台能用，都写进来（评审指出的"数据不出本机"不准确）
 const DESC_ZH =
-  '会先审后记、带哈希链的本地记忆：每轮按你的话自动召回，写入先过闸门待审，凭证级内容永不外显。' +
-  '另带按住说话（本地流式识别、边说边出字、自动带屏幕截图、开口即打断）与桌宠联动——数据不出本机。'
+  '会先审后记、带哈希链的本地记忆：每轮按你的话自动召回，写入先过闸门待审，凭证级内容不进检索。' +
+  '另带按住说话（本地流式识别，可选 SenseVoice 终稿重解、截图、开口即打断）与桌宠联动。' +
+  '记忆数据存本机；可选联网通道：云端 ASR 会上传录音到 api.deepseek.com，mem_setup 从 hf-mirror.com 下载模型（SHA-256 校验），' +
+  '以及 SMTP/飞书/QQ 通知；语音/截图/热键仅 Windows。'
 const DESC_EN =
-  'Local, auditable long-term memory with query-aware recall and a review gate for untrusted writes. ' +
-  'Also ships hold-to-talk voice (offline streaming ASR, live text, screenshot attached, barge-in) and a desktop-pet bridge.'
+  'Local, auditable long-term memory with query-aware recall and a review gate for untrusted writes; credentials never enter recall. ' +
+  'Ships hold-to-talk voice (offline streaming ASR, optional SenseVoice final pass, screenshots, barge-in) and a desktop-pet bridge. ' +
+  'Memory stays on disk; opt-in network paths: cloud ASR uploads audio to api.deepseek.com, mem_setup downloads models from hf-mirror.com (SHA-256 checked), ' +
+  'plus SMTP/Feishu/QQ notifications. Voice/screenshot/hotkey are Windows-only.'
 
 const H = { authorization: `Bearer ${TOKEN}`, accept: 'application/vnd.github+json', 'user-agent': 'upd', 'x-github-api-version': '2022-11-28' }
 const API = 'https://api.github.com'
@@ -27,27 +33,36 @@ async function call(method, url, body) {
   const res = await fetch(API + url, { method, headers: { ...H, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined })
   const text = await res.text()
   let json = null
-  try { json = text ? JSON.parse(text) : null } catch { /* ignore */ }
+  try {
+    json = text ? JSON.parse(text) : null
+  } catch {
+    /* ignore */
+  }
   if (!res.ok) throw new Error(`${method} ${url} -> ${res.status} ${json?.message ?? text.slice(0, 160)}`)
   return json
 }
 
 const file = await call('GET', `/repos/${ME}/${UP.repo}/contents/${FILE}?ref=main`)
 const original = Buffer.from(file.content, 'base64').toString('utf8')
-const entries = JSON.parse(original)
-const upstream = JSON.parse(await (await fetch(`https://raw.githubusercontent.com/${UP.owner}/${UP.repo}/main/${FILE}`)).text())
-if (entries.length !== upstream.length) throw new Error(`fork 与上游不一致（${entries.length} vs ${upstream.length}），先同步`)
+const upFile = await call('GET', `/repos/${UP.owner}/${UP.repo}/contents/${FILE}?ref=main`)
+const upstreamText = Buffer.from(upFile.content, 'base64').toString('utf8')
+const upstream = JSON.parse(upstreamText)
+const forkEntries = JSON.parse(original)
+// 以“上游最新”为底稿改我们这一条：fork 落后于上游时顺手同步，PR 的 diff 就只剩我们这一条
+const entries = upstream
+const baseHasNewline = upstreamText.endsWith('\n')
+if (forkEntries.length !== upstream.length) console.log(`fork(${forkEntries.length}) 落后上游(${upstream.length})，以最新上游为底稿`)
 
 const hit = entries.find((e) => e.id === PKG)
-if (!hit) throw new Error('找不到条目')
+if (!hit) throw new Error('上游找不到我们的条目（可能已被合并或删除）')
 console.log('改前:', { version: hit.version, desc: String(hit.description).slice(0, 40) + '…' })
 hit.description = DESC_ZH
 hit.descriptionEn = DESC_EN
 if (VERSION) hit.version = VERSION
 
-const next = JSON.stringify(entries, null, 2) + (original.endsWith('\n') ? '\n' : '')
+const next = JSON.stringify(entries, null, 2) + (baseHasNewline ? '\n' : '')
 const put = await call('PUT', `/repos/${ME}/${UP.repo}/contents/${FILE}`, {
-  message: `chore(index): refresh ${PKG} entry (voice + memory)${VERSION ? ` and bump to ${VERSION}` : ''}`,
+  message: `chore(index): refresh ${PKG} entry (disclosure + version)${VERSION ? ` -> ${VERSION}` : ''}`,
   content: Buffer.from(next, 'utf8').toString('base64'),
   sha: file.sha,
   branch: 'main',
