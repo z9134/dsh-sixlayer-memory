@@ -7,6 +7,8 @@
  * 只动自己那一条，不动别人的条目。
  */
 import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 
 const TOKEN = process.env.GH
 const VERSION = process.argv[2]
@@ -97,4 +99,4 @@ const pr = await call('POST', `/repos/${UP.owner}/${UP.repo}/pulls`, {
   ].join('\n'),
 })
 console.log('PR:', pr.html_url)
-fs.writeFileSync('D:/001/CH002/dist/market-pr/last-bump.json', JSON.stringify({ version: VERSION, pr: pr.html_url }, null, 2), 'utf8')
+fs.writeFileSync(path.join(os.tmpdir(), 'market-last-bump.json'), JSON.stringify({ version: VERSION, pr: pr.html_url }, null, 2), 'utf8')

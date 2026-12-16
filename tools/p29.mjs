@@ -60,14 +60,18 @@ function spawnWorker(who, fn) {
   // 用子进程异步并发：这里用同步 exec 会串行，所以要手动起三个
   return import('node:child_process').then(({ spawn }) => {
     return new Promise((resolve) => {
-      const p = spawn(process.execPath, [child, d2, who], { stdio: 'ignore' })
-      p.on('exit', (code) => resolve({ who, code }))
+      const p = spawn(process.execPath, [child, d2, who], { stdio: ['ignore', 'ignore', 'pipe'] })
+      let err = ''
+      p.stderr.on('data', (c) => {
+        err += String(c)
+      })
+      p.on('exit', (code) => resolve({ who, code, err }))
     })
   })
 }
 
 const results = await Promise.all(procs)
-ok('并发：三个进程都退出 0', results.every((x) => x.code === 0), JSON.stringify(results))
+ok('并发：三个进程都退出 0', results.every((x) => x.code === 0), JSON.stringify(results.map((x) => ({ who: x.who, code: x.code, err: String(x.err || '').trim().slice(-300) }))))
 
 const lines = fs.readdirSync(d2).filter((f) => /^audit-\d{6}\.jsonl$/.test(f))
   .flatMap((f) => fs.readFileSync(path.join(d2, f), 'utf8').split('\n').filter((x) => x.trim()))

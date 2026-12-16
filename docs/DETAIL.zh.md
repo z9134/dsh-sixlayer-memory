@@ -89,18 +89,33 @@ mem_hotkey({ action: 'asr' })       # DeepSeek 云端（说完一次性出，更
 
 ## 安全与隐私
 
-- **数据全在本地**：`dsh-memory-data/db/memory.db`，SQLite，随你备份或删除
+- **记忆数据在本地**：`dsh-memory-data/db/memory.db`，SQLite，随你备份或删除
 - **S 级隔离**：凭证类内容默认不进检索、不进注入，必须显式 `include_sensitive`
 - **审计链**：hash 链式追加，任何一条被改都会被发现（`mem_audit` deep）
-- **截图不上传**：除非你按住热键提问，否则帧只停留在本地临时目录
-- **不静默联网**：语音用本地模型；只有你选择 `asr` 动作时才走云端
+- **截图不上传**：除非你按住热键提问，否则帧只停留在本地临时目录；提问时截图以本地路径附上
+- **本机 HTTP 围栏**：面板用的回落路由只接受回环地址 + 回环 Host + 同源 Origin + JSON，请求体 ≤ 1MB
+- **命令不经 shell**：本地识别命令拆成 argv 直接执行；QQ 白名单为空时拒绝所有消息
+
+### 会联网的通道（均需你主动开启）
+
+| 通道 | 触发条件 | 去向 |
+|---|---|---|
+| 云端语音转写 | 把热键动作切成 `asr` 并配置 DeepSeek key | 录音 → `api.deepseek.com`（key 从 `~/.dsh/.credentials.yaml` 读） |
+| 模型下载 | `mem_setup({ action: 'install' })` | `hf-mirror.com` 下载约 280MB（字节数 + SHA-256 双重校验） |
+| 零件安装 | 面板里点安装 | 本机 `dsh plugin add/remove` → GitHub / npm |
+| 邮件/飞书通知 | 配置了 `meta/smtp.json` 或 webhook | SMTP / 飞书机器人 |
+| QQ 机器人 | 配置并启用 | QQ 开放平台网关 |
+| 语音回复 | 语音提问后（可选，可关） | edge-tts 合成 |
+
+默认路径下不联网。
 
 ## 兼容性
 
-- Windows / macOS / Linux（语音热键目前仅 Windows）
-- DSH `>=0.2.0-rc.1 <0.3.0-0`
-- 可选依赖：`dsh-pet`（桌宠联动）、`ffmpeg`（语音与截图，DSH 桌面版自带）
-- 语音模型需单独下载（约 53MB，放在 `~/.dsh/memory-core/models/`），不随插件包发布
+- 记忆/检索/审计：Windows / macOS / Linux
+- 语音、截图、热键、模型补装：**仅 Windows**（依赖 `ffmpeg.exe`、`powershell.exe`、`cmd.exe`、`curl.exe`）
+- DSH `>=0.2.0-rc.1 <0.4.0-0`
+- 可选依赖：`dsh-pet`（桌宠联动）；`ffmpeg`（语音与截图，DSH 桌面版自带）
+- 语音模型需单独下载：流式约 53MB、终稿 SenseVoice 约 228MB（放 `~/.dsh/memory-core/models/`），不随插件包发布
 
 ## 常见问题
 

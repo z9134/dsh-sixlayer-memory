@@ -1,10 +1,11 @@
 // quarterly.mjs — 季度优化单（P3）：读最近 3 份月报，出参数建议。
 // 红线：只提参数调整建议，不自动改任何配置。
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const DATA_DIR = 'D:/001/CH002/dsh-memory-data'
+const DATA_DIR = process.env.DSH_MEMORY_DATA_DIR || path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'memory-core-data')
 const MONTHLY_DIR = path.join(DATA_DIR, 'reports', 'monthly')
 const OUT_DIR = path.join(DATA_DIR, 'reports', 'quarterly')
 

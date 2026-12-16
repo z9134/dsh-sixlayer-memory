@@ -3,6 +3,8 @@
  * 只改自己这一条，改动前校验 fork 与上游条目数一致。
  */
 import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 
 const TOKEN = process.env.GH
 const PKG = 'dsh-sixlayer-memory'
@@ -51,4 +53,4 @@ const put = await call('PUT', `/repos/${ME}/${UP.repo}/contents/${FILE}`, {
   branch: 'main',
 })
 console.log('已提交:', put.commit.sha.slice(0, 10), '| version:', hit.version)
-fs.writeFileSync('D:/001/CH002/dist/market-pr/entry-latest.json', JSON.stringify(hit, null, 2), 'utf8')
+fs.writeFileSync(path.join(os.tmpdir(), 'market-entry-latest.json'), JSON.stringify(hit, null, 2), 'utf8')

@@ -11,7 +11,7 @@
 dsh plugin --profile desktop add dsh-sixlayer-memory
 ```
 
-**当前版本**：2.20.1 · **38 个工具** · schema v9 · 零外部依赖 · 回归 44 个套件全绿
+**当前版本**：2.21.0 · **38 个工具** · schema v9 · 零外部依赖 · 回归 45 个套件全绿
 
 > ⚠️ **插件市场里的版本可能滞后**（市场索引由人工合并 PR，目前停在较早的版本）。
 > 想装最新的，直接用上面那行 `dsh plugin add dsh-sixlayer-memory`——它从 npm 取，永远是最新版。
@@ -236,8 +236,30 @@ New-Item -ItemType Junction -Path "$env:USERPROFILE\.dsh\profiles\desktop\node_m
 | 闸门不得绕过 | 只有 `user` 直输 / 已审核 / 旧数据导入能 trusted |
 | S 级不外发 | 注入、检索、联想、API、QQ 回复全部排除 S 正文 |
 | 审计不可静默 | 写入/读取/注入都有 trace，链断可查 |
-| 外部通道最小权限 | API 默认只读；QQ 白名单默认全拒；限流 120 次/分 |
+| 外部通道最小权限 | API 默认只读；QQ 白名单默认全拒（空名单=拒绝所有人）；限流 120 次/分 |
+| 本机 HTTP 围栏 | 回落路由只接受回环地址 + 回环 Host + 同源 Origin + JSON；请求体 ≤ 1 MB |
+| 命令不经 shell | 本地识别命令拆成 argv 直接 spawn；模型下载校验字节数 + SHA-256 |
 | 不物理删除 | 归档只降层/改状态，`mem_archive` 可逆 |
+
+### 数据会去哪里（如实披露）
+
+记忆库本身只在本机（SQLite），但插件里有几条**你主动打开**才会走的网络通道：
+
+| 通道 | 什么时候走 | 发到什么 |
+|---|---|---|
+| 语音转写（云端） | 把热键动作切成 `asr` 并配置了 DeepSeek key 时 | 录下的音频 → `api.deepseek.com`；key 从 `~/.dsh/.credentials.yaml` 或环境变量读 |
+| 模型下载 | `mem_setup({ action: 'install' })` 时 | 从 `hf-mirror.com` 下载约 280 MB 模型（带 SHA-256 校验） |
+| 零件安装 | 面板里装零件时 | 走本机 `dsh plugin add/remove` → GitHub / npm |
+| 通知 | 配置了 `meta/smtp.json` 或飞书 webhook 时 | SMTP 邮件 / 飞书机器人 |
+| QQ 机器人 | 配置并启用后 | QQ 开放平台网关 |
+| 语音回复 | 语音提问后 5 分钟内 | edge-tts 合成（微软服务） |
+
+默认路径下**不联网**：本地语音模型、本地记忆、无自动上报。
+
+### 平台依赖
+
+语音/截图/热键/模型补装只在 **Windows** 上可用（需要 `ffmpeg.exe`、`powershell.exe`、`cmd.exe`、`curl.exe`）；
+记忆、检索、审计链在 macOS / Linux 也能跑。
 
 ---
 

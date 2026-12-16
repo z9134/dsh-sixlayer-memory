@@ -1,12 +1,13 @@
 // review.mjs — 月度回顾（P2）：十项指标 + 固定测试集评测 → md + json。
 // 用法：node tools/review.mjs [--month 2026-10] [--out <目录>]
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import MemoryStore from '../lib/memory/store.js'
 import { evaluateScanners } from './eval.mjs'
 
-const DATA_DIR = 'D:/001/CH002/dsh-memory-data'
+const DATA_DIR = process.env.DSH_MEMORY_DATA_DIR || arg('--data-dir', null) || path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'memory-core-data')
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 
 function arg(name, fallback = null) {
@@ -149,8 +150,8 @@ for (const [k, v] of metrics) console.log(`  ${k}: ${v}`)
 
 // P3：--send 时逐级兜底发送（SMTP → 飞书 → 本地 outbox），报告永远先落盘
 if (process.argv.includes('--send')) {
-  const { sendReport } = await import('../lib/notify.js')
-  const result = await sendReport({ subject: `记忆底座月报 ${month}`, text: lines.join('\n') })
+  const { sendReport } = await import('../lib/memory/notify.js')
+  const result = await sendReport({ subject: `记忆底座月报 ${month}`, text: lines.join('\n') }, { dataDir: DATA_DIR })
   console.log('')
   console.log('通知结果:', JSON.stringify(result))
 }

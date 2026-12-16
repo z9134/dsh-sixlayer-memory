@@ -203,7 +203,7 @@ for (let i = 0; i < scenes.length; i += 1) {
 const listFile = path.join(BUILD, 'list.txt')
 fs.writeFileSync(listFile, parts.map((p) => `file '${p.replace(/\\/g, '/')}'`).join('\n'), 'utf8')
 const outArg = (process.argv.find((a) => a.startsWith('--out=')) ?? '').split('=')[1]
-const final = outArg || 'D:/001/CH002/dist/promo.mp4'
+const final = outArg || path.join(os.tmpdir(), 'promo.mp4')
 fs.mkdirSync(path.dirname(final), { recursive: true })
 sh(ffmpeg, ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', listFile, '-c', 'copy', final])
 const size = (fs.statSync(final).size / 1048576).toFixed(2)

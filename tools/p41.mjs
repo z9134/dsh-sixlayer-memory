@@ -1,7 +1,9 @@
 /** p41：宿主能力自检（DSH 0.3 兼容性护栏） */
 import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { probeHost, summarize } from '../lib/memory/compat.js'
-import { checkWithHost } from '../lib/memory/setup.js'
+import { checkEnvironment, checkWithHost } from '../lib/memory/setup.js'
 
 let pass = 0
 let fail = 0
@@ -54,10 +56,12 @@ ok('engines.dsh 允许 0.3', /<0\.4\.0/.test(pkg.engines.dsh), pkg.engines.dsh)
 ok('engines.dsh 仍要求 0.2 起', />=0\.2\.0/.test(pkg.engines.dsh), pkg.engines.dsh)
 
 // ---------- 5. 体检把宿主项并进去 ----------
-const merged = checkWithHost({ dataDir: 'D:/001/CH002/dsh-memory-data' }, r1)
+const checkDir = path.join(os.tmpdir(), 'memcore-check-data')
+const merged = checkWithHost({ dataDir: checkDir }, r1)
 ok('合体体检：宿主项加了前缀', merged.items.some((i) => i.label.startsWith('宿主 · ')), JSON.stringify(merged.items.map((i) => i.id)))
-ok('合体体检：整体 ok 受宿主影响', merged.ok === true)
-const mergedBad = checkWithHost({ dataDir: 'D:/001/CH002/dsh-memory-data' }, nothing)
+const baseForMerge = checkEnvironment({ dataDir: checkDir })
+ok('合体体检：整体 ok = 本机体检 ok 且宿主 ok（宿主齐全时等于本机结果）', merged.ok === (baseForMerge.ok && r1.ok), `merged=${merged.ok} base=${baseForMerge.ok} host=${r1.ok}`)
+const mergedBad = checkWithHost({ dataDir: checkDir }, nothing)
 ok('合体体检：宿主缺能力时整体不 ok', mergedBad.ok === false)
 
 console.log(`\nP41 ${fail === 0 ? 'OK' : 'FAIL'}  pass=${pass} fail=${fail}`)

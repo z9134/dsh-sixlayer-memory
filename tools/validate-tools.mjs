@@ -10,10 +10,83 @@ import { pathToFileURL } from 'node:url'
 import MemoryStore from '../lib/memory/store.js'
 import { buildRegistry } from '../lib/memory/tools.js'
 
-const VENDOR = 'D:/001/Deepseek-Harness-Desktop/Whale Isle/resources/vendor/deepseek-harness'
-const { assertSupportedJsonSchema, validateJsonSchemaValue } = await import(
-  pathToFileURL(path.join(VENDOR, 'packages/core/tools/lib/types/json-schema.js')).href
-)
+/**
+ * 自带的最小 JSON-schema 校验（type/properties/required/additionalProperties/items/enum/const/oneOf/anyOf）。
+ * 以前这里 import 作者本机 `D:/001/.../vendor/.../json-schema.js` —— 换台机器就 ERR_MODULE_NOT_FOUND。
+ * 现在不依赖外部路径，离线也能验证工具定义与返回值。
+ */
+const SUPPORTED_TYPES = new Set(['object', 'array', 'string', 'number', 'integer', 'boolean', 'null'])
+
+function typeOfValue(v) {
+  if (v === null) return 'null'
+  if (Array.isArray(v)) return 'array'
+  if (typeof v === 'number') return Number.isInteger(v) ? 'integer' : 'number'
+  return typeof v
+}
+
+function assertSupportedJsonSchema(schema, trail = '$') {
+  if (schema === null || typeof schema !== 'object' || Array.isArray(schema)) {
+    throw new Error(`${trail}: schema 必须是对象`)
+  }
+  if (schema.type !== undefined) {
+    const types = Array.isArray(schema.type) ? schema.type : [schema.type]
+    for (const t of types) if (!SUPPORTED_TYPES.has(t)) throw new Error(`${trail}: 不支持的 type=${t}`)
+  }
+  if (schema.properties !== undefined) {
+    if (typeof schema.properties !== 'object' || schema.properties === null) throw new Error(`${trail}: properties 必须是对象`)
+    for (const [k, v] of Object.entries(schema.properties)) assertSupportedJsonSchema(v, `${trail}.${k}`)
+  }
+  if (schema.items !== undefined) assertSupportedJsonSchema(schema.items, `${trail}[]`)
+  for (const key of ['oneOf', 'anyOf']) {
+    if (schema[key] !== undefined) {
+      if (!Array.isArray(schema[key]) || schema[key].length === 0) throw new Error(`${trail}: ${key} 必须是非空数组`)
+      schema[key].forEach((s, i) => assertSupportedJsonSchema(s, `${trail}.${key}[${i}]`))
+    }
+  }
+  return true
+}
+
+function validateJsonSchemaValue(schema, value, name = '$') {
+  const out = []
+  if (schema === undefined || schema === null) return out
+  if (schema.enum !== undefined && !schema.enum.some((e) => JSON.stringify(e) === JSON.stringify(value))) out.push(`${name}: 值不在 enum 里`)
+  if (schema.const !== undefined && JSON.stringify(schema.const) !== JSON.stringify(value)) out.push(`${name}: 值不等于 const`)
+  if (schema.oneOf || schema.anyOf) {
+    const list = schema.oneOf || schema.anyOf
+    const passing = list.filter((s) => validateJsonSchemaValue(s, value, name).length === 0)
+    if (schema.oneOf && passing.length !== 1) out.push(`${name}: oneOf 恰好需要一个分支匹配（实际 ${passing.length}）`)
+    if (schema.anyOf && passing.length === 0) out.push(`${name}: anyOf 没有任何分支匹配`)
+  }
+  if (schema.type !== undefined) {
+    const types = Array.isArray(schema.type) ? schema.type : [schema.type]
+    const actual = typeOfValue(value)
+    const ok = types.some((t) => t === actual || (t === 'number' && actual === 'integer'))
+    if (!ok) {
+      out.push(`${name}: 期望 ${types.join('|')}，得到 ${actual}`)
+      return out
+    }
+  }
+  if (schema.type === 'object' || schema.properties || schema.required) {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      for (const req of schema.required ?? []) {
+        if (!(req in value)) out.push(`${name}: 缺必需字段 ${req}`)
+      }
+      const props = schema.properties ?? {}
+      for (const [k, v] of Object.entries(value)) {
+        if (props[k] !== undefined) out.push(...validateJsonSchemaValue(props[k], v, `${name}.${k}`))
+        else if (schema.additionalProperties === false) out.push(`${name}: 多出未声明字段 ${k}`)
+      }
+    }
+  }
+  if (schema.type === 'array' || schema.items) {
+    if (Array.isArray(value) && schema.items) {
+      value.forEach((v, i) => out.push(...validateJsonSchemaValue(schema.items, v, `${name}[${i}]`)))
+    }
+  }
+  if (schema.minimum !== undefined && typeof value === 'number' && value < schema.minimum) out.push(`${name}: 小于 minimum`)
+  if (schema.maximum !== undefined && typeof value === 'number' && value > schema.maximum) out.push(`${name}: 大于 maximum`)
+  return out
+}
 
 /** 递归找 undefined —— 宿主只接受 lossless JSON，含 undefined 的键会整条拒绝。 */
 function findUndefined(value, path = 'value') {

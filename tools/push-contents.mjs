@@ -1,9 +1,10 @@
 /** 用 Contents API 逐个提交改动文件（blob 端点被限流时的备用通道）。 */
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { readKeys } from './keys.mjs'
 
-const ROOT = 'D:/001/CH002/dsh-memory-core'
+const ROOT = process.env.REPO_ROOT ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const OWNER = 'z9134'
 const REPO = 'dsh-sixlayer-memory'
 const TOKEN = process.env.GITHUB_TOKEN ?? readKeys().github

@@ -78,18 +78,33 @@ mem_hotkey({ action: 'asr' })       # DeepSeek cloud ASR (accurate, returns afte
 
 ## Privacy
 
-- **Everything is local**: `dsh-memory-data/db/memory.db` (SQLite) — back it up or delete it
+- **Memory stays local**: `dsh-memory-data/db/memory.db` (SQLite) — back it up or delete it
 - **S-level isolation**: credentials never enter recall or injection unless explicitly requested
 - **Audit chain**: hash-chained appends; tampering is detectable (`mem_audit` deep)
 - **Screenshots stay local** unless you hold the hotkey to ask a question
-- **No silent networking**: local model by default, cloud only if you choose the `asr` action
+- **Loopback-only HTTP**: the panel fallback route accepts loopback addresses/hosts, same-origin Origin, JSON only, bodies ≤ 1MB
+- **No shell for local commands**: local ASR commands are split into argv and spawned directly; an empty QQ allowlist rejects everyone
+
+### Network paths (all opt-in)
+
+| Path | When | Destination |
+|---|---|---|
+| Cloud ASR | hotkey action switched to `asr` + DeepSeek key configured | audio → `api.deepseek.com` (key read from `~/.dsh/.credentials.yaml`) |
+| Model download | `mem_setup({ action: 'install' })` | `hf-mirror.com`, ~280MB, size + SHA-256 verified |
+| Parts installer | installing a part from the panel | local `dsh plugin add/remove` → GitHub / npm |
+| Mail / Feishu notify | `meta/smtp.json` or webhook configured | SMTP / Feishu bot |
+| QQ bridge | configured and enabled | QQ Open Platform gateway |
+| Spoken reply | after a voice question (optional) | edge-tts |
+
+Default configuration makes no outbound requests.
 
 ## Compatibility
 
-- Windows / macOS / Linux (the voice hotkey is Windows-only for now)
-- DSH `>=0.2.0-rc.1 <0.3.0-0`
+- Memory / recall / audit: Windows, macOS, Linux
+- Voice, screenshots, hotkey, model install: **Windows only** (`ffmpeg.exe`, `powershell.exe`, `cmd.exe`, `curl.exe`)
+- DSH `>=0.2.0-rc.1 <0.4.0-0`
 - Optional: `dsh-pet` (pet bridge), `ffmpeg` (voice and screenshots; bundled with DSH Desktop)
-- Speech model is downloaded separately (~53MB, into `~/.dsh/memory-core/models/`), never shipped in the package
+- Speech models are downloaded separately: streaming ~53MB + SenseVoice ~228MB into `~/.dsh/memory-core/models/`, never shipped in the package
 
 ## FAQ
 

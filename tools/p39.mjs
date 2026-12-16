@@ -39,7 +39,7 @@ ok('词表：自定义词真的参与纠错', c.text.includes('我的项目甲')
 saveTerms(tmp, terms.filter((t) => t !== '我的项目甲'))
 ok('词表：删掉就不再生效', !loadTerms(tmp).includes('我的项目甲'))
 
-const env = checkEnvironment({ dataDir: 'D:/001/CH002/dsh-memory-data' })
+const env = checkEnvironment({ dataDir: path.join(os.tmpdir(), 'memcore-check-data') })
 ok('体检：给面板的数据结构完整', Array.isArray(env.items) && typeof env.ok === 'boolean', JSON.stringify(env.items?.map((i) => i.id)))
 ok('体检：每项都有 ok 与 label（面板要渲染）', env.items.every((i) => typeof i.ok === 'boolean' && i.label))
 

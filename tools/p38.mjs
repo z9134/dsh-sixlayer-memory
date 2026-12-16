@@ -19,11 +19,11 @@ function ok(name, cond, extra = '') {
 }
 
 // ---------- 1. 体检 ----------
-const r = checkEnvironment({ dataDir: 'D:/001/CH002/dsh-memory-data' })
+const r = checkEnvironment({ dataDir: path.join(os.tmpdir(), 'memcore-check-data') })
 ok('体检：返回项目列表', Array.isArray(r.items) && r.items.length >= 4, String(r.items?.length))
 ok('体检：每项都有 id/label/ok/detail', r.items.every((i) => i.id && i.label && typeof i.ok === 'boolean' && typeof i.detail === 'string'))
 ok('体检：包含 ffmpeg/sherpa/stream-model/final-model', ['ffmpeg', 'sherpa', 'stream-model', 'final-model'].every((id) => r.items.some((i) => i.id === id)), JSON.stringify(r.items.map((i) => i.id)))
-ok('体检：这台机器就绪', r.ok === true, JSON.stringify(r.items.filter((i) => !i.ok).map((i) => i.id)))
+ok('体检：没就绪的项都带修法', r.items.filter((i) => !i.ok).every((i) => typeof i.fix === 'string' && i.fix.length > 0), JSON.stringify(r.items.filter((i) => !i.ok).map((i) => i.id)))
 ok('体检：整体 ok 等于逐项与', r.ok === r.items.every((i) => i.ok))
 
 // ---------- 2. 模型清单与目标目录 ----------
@@ -41,10 +41,15 @@ fs.writeFileSync(path.join(fakeDir, 'a.txt'), Buffer.alloc(10, 1))
 const skip = await downloadModel({ name: 'fake', repo: 'http://127.0.0.1:1/none', files: [['a.txt', 10]] }, fakeDir)
 ok('续传：大小已符合就跳过下载', skip.ok === true && skip.results[0].skipped === true, JSON.stringify(skip.results))
 
-// ---------- 4. 密钥防护 ----------
-const keys = readKeys()
-ok('密钥：能认出 GitHub 令牌', Boolean(keys.github), '')
-ok('密钥：能认出 npm 令牌', Boolean(keys.npm), '')
+// ---------- 4. 密钥防护（用临时密钥文件测，不依赖作者本机的密钥） ----------
+const keyFile = path.join(home, 'keys.txt')
+const FAKE_GH = 'ghp_' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8'
+const FAKE_NPM = 'npm_' + 'Z9y8X7w6V5u4T3s2R1q0P9o8N7m6L5k4J3i2'
+fs.writeFileSync(keyFile, `${FAKE_NPM}\n${FAKE_GH}\n`, 'utf8')
+const keys = readKeys({ DSH_KEYS_FILE: keyFile })
+ok('密钥：能认出 GitHub 令牌', keys.github === FAKE_GH, '')
+ok('密钥：能认出 npm 令牌', keys.npm === FAKE_NPM, '')
+ok('密钥：只从密钥文件读，不依赖环境变量', keys.all.length === 2, String(keys.all.length))
 const info = describe(keys)
 ok('密钥：describe 不含完整令牌', !JSON.stringify(info).includes(keys.github) && !JSON.stringify(info).includes(keys.npm), JSON.stringify(info))
 ok('密钥：describe 给出长度', /位）/.test(info.github), info.github)
@@ -52,6 +57,7 @@ const sample = `boom: ${keys.github} leaked`
 ok('打码：已知令牌被替换', !redact(sample, keys).includes(keys.github), redact(sample, keys))
 ok('打码：未知但像令牌的也替换', redact('ghp_' + 'A'.repeat(36)).includes('***'))
 ok('打码：普通文本不动', redact('今天天气不错') === '今天天气不错')
+fs.rmSync(keyFile, { force: true })
 
 fs.rmSync(home, { recursive: true, force: true })
 console.log(`\nP38 ${fail === 0 ? 'OK' : 'FAIL'}  pass=${pass} fail=${fail}`)

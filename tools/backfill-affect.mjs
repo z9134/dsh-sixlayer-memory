@@ -11,13 +11,15 @@
  *   4. --dry 只统计不写库
  */
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import MemoryStore from '../lib/memory/store.js'
 import { analyzeAffect, initialImportance } from '../lib/memory/emotion.js'
 
 const argv = process.argv.slice(2)
 const dry = argv.includes('--dry')
-const dataDir = argv.find((a) => !a.startsWith('--')) ?? 'D:/001/CH002/dsh-memory-data'
+const defaultDataDir = process.env.DSH_MEMORY_DATA_DIR || path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'memory-core-data')
+const dataDir = argv.find((a) => !a.startsWith('--')) ?? defaultDataDir
 
 const store = new MemoryStore({ dataDir }).open()
 

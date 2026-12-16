@@ -24,7 +24,7 @@ const fetchMock = async (url, opts) => {
 
 const bridge = new QqOfficialBridge({
   store,
-  config: { enabled: true, appId: '1906207408', appSecret: 'secret', allowedOpenids: [] },
+  config: { enabled: true, appId: '1906207408', appSecret: 'secret', allowedOpenids: ['g1'] },
   fetchImpl: fetchMock,
 })
 ok('enabled', bridge.enabled === true)

@@ -1,5 +1,54 @@
 # 变更记录 · dsh-sixlayer-memory（六层记忆底座）
 
+## 2.21.0 — 2026-12-16
+
+主题：**按市场 PR #290 复审意见修完阻塞项**。
+
+### 1. ULID 主键碰撞（`lib/memory/util.js`）
+
+旧 `ulid()` 把 10 字节随机编码成 20 字符再 `slice(0,26)`，正好切掉单调计数器尾部，
+且用 `=== 31` 判进位对 0..255 的字节是错的 → 同毫秒连续写入必撞 `UNIQUE constraint failed: records.record_id`。
+重写为标准的 48bit 时间（10 字符）+ 80bit 随机（16 字符），同毫秒对整个 80 位随机数做 BigInt +1。
+顺带修了 Windows 跨进程写审计的两个竞争：`lock()` 把 `EPERM/EBUSY/EACCES/ENOENT` 也当"被占用"重试；
+`writeJson()` 的 rename 遇 `EPERM/EBUSY` 退避重试。
+
+### 2. 清理硬编码本机路径
+
+- `notify.js`：删掉 `CONFIG_PATH = 'D:/001/...'`；配置路径/outbox 目录改为跟着 `dataDir` 走
+  （`notifyConfigPath(dataDir)` / `outboxDir(dataDir)`）；`sendReport(msg, { dataDir })` 不再有默认盘符，
+  没有 `dataDir`/`outboxDir` 时拒绝落盘（不会在当前工作目录造出 `D:/...`）
+- `parts/installer.js`：`dsh` CLI 动态解析（`DSH_CLI` → 安装目录推断 → `%APPDATA%/npm/dsh.cmd` → PATH）
+- `service-plugin.js` / `probe-plugin.js`：默认 dataDir 改为 `DSH_MEMORY_DATA_DIR` / `$DSH_HOME/memory-core-data`
+- `tools.js` 情绪报告落盘：用 `store.dataDir`，不再回落作者盘符
+- `tools/validate-tools.mjs`：去掉对 `D:/001/.../vendor/.../json-schema.js` 的导入，改用自带的 JSON-schema 校验
+- 其余开发脚本默认路径改为环境变量 / tmpdir
+
+### 3. 安全边界收口
+
+- **回落路由围栏（`lib/memory/rpc-guard.js`）**：`webServer.register('/memory-core')` 现在要求
+  回环 `remoteAddress`、回环 `Host`（防 DNS rebinding）、`Sec-Fetch-Site` 只允许 same-origin/same-site/none、
+  `Origin` 同源、`content-type` 必须 JSON（缺省放行本机脚本）；请求体上限 1 MB
+- **本地识别去 shell**：`transcribeLocal` 不再 `{ shell: true }` 拼 `"${file}"`，改为 `splitCommand()` 拆 argv 直接 spawn；
+  输出按 UTF-8 严格解码、失败退回 GBK（不依赖 `chcp`）
+- **QQ fail-closed**：`allowedOpenids` 为空时拒绝所有消息（原来空 = 放行所有人），并记一次告警
+- **模型下载校验**：`downloadModel` 每个文件校验**字节数 + SHA-256**（并修正了流式模型之前记错的字节数）；
+  校验失败会删掉坏文件
+
+### 4. 商店文案如实披露
+
+README / DETAIL / 市场条目写明会联网的通道（云端 ASR、hf-mirror 下载、零件安装、SMTP/飞书、QQ、edge-tts）
+以及 Windows 独占的语音/截图/补装依赖。
+
+### 5. 隔离环境测试
+
+新增/修改：`p3`（outbox 写临时 dataDir，报告文件改为可选校验）、`p8`（没有真实旧库时开新库）、
+`p14`（QQ 白名单显式配置）、`p32`/`p35`/`p38`/`p41`（机器相关条件缺失时跳过而不判红）、`p29`（子进程 stderr 进断言输出）。
+隔离 `$DSH_HOME` 下 `verify-all.mjs` 全绿。
+
+新增 `p42`（32 项）：回环判断、围栏各分支、请求体上限、argv 拆分、QQ fail-closed、下载哈希校验。
+
+---
+
 ## 2.20.1 — 2026-12-13
 
 ### 文档

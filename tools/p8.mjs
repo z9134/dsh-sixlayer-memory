@@ -25,7 +25,9 @@ ok('L2 重要性高于 L1', initialImportance(pos, 'L2') > initialImportance(pos
 // 1 迁移 + 写入 + 联想
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'memcore-p8-'))
 fs.mkdirSync(path.join(dir, 'db'), { recursive: true })
-fs.copyFileSync('D:/001/CH002/dsh-memory-data/db/memory.db', path.join(dir, 'db', 'memory.db'))
+// 作者本机有真实旧库就拿来测迁移；别的机器上没有就开新库（schema 同样是 v9）
+const realDb = path.join(process.env.DSH_MEMORY_DATA_DIR || path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'memory-core-data'), 'db', 'memory.db')
+if (fs.existsSync(realDb)) fs.copyFileSync(realDb, path.join(dir, 'db', 'memory.db'))
 const store = new MemoryStore({ dataDir: dir, authority: 'shadow' }).open()
 ok('schema 迁移到 v9', store.getMeta('schema_version') === '9', String(store.getMeta('schema_version')))
 const cols = store.db.prepare('PRAGMA table_info(records)').all().map((c) => c.name)

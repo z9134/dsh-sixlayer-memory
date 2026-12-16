@@ -12,13 +12,14 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { readKeys, installRedaction } from './keys.mjs'
 
 const OWNER = 'z9134'
 const REPO = 'dsh-sixlayer-memory'
-const ROOT = process.env.REPO_ROOT ?? 'D:/001/CH002/dsh-memory-core'
+const ROOT = process.env.REPO_ROOT ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 // 令牌只从环境变量或 keys.mjs 拿，绝不在命令行里拼
 const KEYS = installRedaction(readKeys())
 const TOKEN = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN ?? KEYS.github ?? ''
