@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Six-layer Memory",
-    "description": "Local, auditable long-term memory: query-aware recall every turn, untrusted writes held for review, credential-level content never surfaced, and every action on a hash-chained audit trail. Zero external dependencies by default.",
+    "description": "Local, auditable long-term memory: query-aware recall every turn, untrusted writes held for review, credential-level content never surfaced, every action on a hash-chained audit trail. Also ships hold-to-talk voice (local streaming ASR) and a desktop-pet bridge. Memory stays on disk; opt-in network paths are disclosed: cloud ASR uploads audio to api.deepseek.com, mem_setup downloads models from hf-mirror.com (SHA-256 verified), the built-in parts installer reaches GitHub/npm and edits the DSH profile, SMTP/Feishu notifications, a two-way QQ bot bridge, and edge-tts online spoken replies (on by default after a voice question). Voice/screenshot/hotkey are Windows-only.",
     "detail": "docs/DETAIL.md"
   }
 }

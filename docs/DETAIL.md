@@ -85,18 +85,18 @@ mem_hotkey({ action: 'asr' })       # DeepSeek cloud ASR (accurate, returns afte
 - **Loopback-only HTTP**: the panel fallback route accepts loopback addresses/hosts, same-origin Origin, JSON only, bodies ≤ 1MB
 - **No shell for local commands**: local ASR commands are split into argv and spawned directly; an empty QQ allowlist rejects everyone
 
-### Network paths (all opt-in)
+### Network paths
 
-| Path | When | Destination |
-|---|---|---|
-| Cloud ASR | hotkey action switched to `asr` + DeepSeek key configured | audio → `api.deepseek.com` (key read from `~/.dsh/.credentials.yaml`) |
-| Model download | `mem_setup({ action: 'install' })` | `hf-mirror.com`, ~280MB, size + SHA-256 verified |
-| Parts installer | installing a part from the panel | local `dsh plugin add/remove` → GitHub / npm |
-| Mail / Feishu notify | `meta/smtp.json` or webhook configured | SMTP / Feishu bot |
-| QQ bridge | configured and enabled | QQ Open Platform gateway |
-| Spoken reply | after a voice question (optional) | edge-tts |
+| Path | Default | When | Destination |
+|---|---|---|---|
+| Cloud ASR | off | hotkey action switched to `asr` + DeepSeek key configured | audio → `api.deepseek.com` (key read from `~/.dsh/.credentials.yaml`) |
+| Model download | off | `mem_setup({ action: 'install' })` | `hf-mirror.com`, ~280MB, size + SHA-256 verified |
+| Parts installer | off | installing a part from the panel | local `dsh plugin add/remove` → reaches GitHub / npm and rewrites the profile (dependencies + bundles) |
+| Mail / Feishu notify | off (outbox only without config) | `meta/smtp.json` or webhook configured | SMTP / Feishu bot |
+| QQ bridge (two-way) | off | `config.qq.enabled === true` or `qqOfficial` configured | local OneBot WebSocket (default `ws://127.0.0.1:3001`) or QQ Open Platform gateway |
+| Spoken reply (edge-tts) | **on** | within 5 minutes after a voice question, reply text is sent for synthesis | Microsoft Edge TTS; turn off in the panel's 语音 tab or with `tts.enabled: false` |
 
-Default configuration makes no outbound requests.
+Apart from the spoken reply, no channel makes outbound requests unless enabled.
 
 ## Compatibility
 

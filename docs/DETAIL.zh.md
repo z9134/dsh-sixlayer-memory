@@ -96,18 +96,18 @@ mem_hotkey({ action: 'asr' })       # DeepSeek 云端（说完一次性出，更
 - **本机 HTTP 围栏**：面板用的回落路由只接受回环地址 + 回环 Host + 同源 Origin + JSON，请求体 ≤ 1MB
 - **命令不经 shell**：本地识别命令拆成 argv 直接执行；QQ 白名单为空时拒绝所有消息
 
-### 会联网的通道（均需你主动开启）
+### 会联网的通道
 
-| 通道 | 触发条件 | 去向 |
-|---|---|---|
-| 云端语音转写 | 把热键动作切成 `asr` 并配置 DeepSeek key | 录音 → `api.deepseek.com`（key 从 `~/.dsh/.credentials.yaml` 读） |
-| 模型下载 | `mem_setup({ action: 'install' })` | `hf-mirror.com` 下载约 280MB（字节数 + SHA-256 双重校验） |
-| 零件安装 | 面板里点安装 | 本机 `dsh plugin add/remove` → GitHub / npm |
-| 邮件/飞书通知 | 配置了 `meta/smtp.json` 或 webhook | SMTP / 飞书机器人 |
-| QQ 机器人 | 配置并启用 | QQ 开放平台网关 |
-| 语音回复 | 语音提问后（可选，可关） | edge-tts 合成 |
+| 通道 | 默认 | 触发条件 | 去向 |
+|---|---|---|---|
+| 云端语音转写 | 关 | 把热键动作切成 `asr` 并配置 DeepSeek key | 录音 → `api.deepseek.com`（key 从 `~/.dsh/.credentials.yaml` 读） |
+| 模型下载 | 关 | `mem_setup({ action: 'install' })` | `hf-mirror.com` 下载约 280MB（字节数 + SHA-256 双重校验） |
+| 零件安装 | 关 | 面板里点安装零件 | 本机 `dsh plugin add/remove` → 访问 GitHub / npm，并改写 profile（dependencies + bundles） |
+| 邮件/飞书通知 | 关（无配置只写本地 outbox） | 配置了 `meta/smtp.json` 或 webhook | SMTP / 飞书机器人 |
+| QQ 机器人桥（双向收发） | 关 | `config.qq.enabled === true` 或 `qqOfficial` 配置启用 | 本地 OneBot WebSocket（默认 `ws://127.0.0.1:3001`）或 QQ 开放平台网关 |
+| 语音回复（edge-tts） | **开** | 语音提问后 5 分钟内，把回复文本发去合成 | 微软 Edge TTS；可在面板「语音」页签或 `tts.enabled: false` 关闭 |
 
-默认路径下不联网。
+除语音回复外，其余通道不开启就没有出站请求。无自动上报。
 
 ## 兼容性
 

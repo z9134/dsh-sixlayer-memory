@@ -1,5 +1,37 @@
 # 变更记录 · dsh-sixlayer-memory（六层记忆底座）
 
+## 2.21.1 — 2026-12-19
+
+主题：**第二轮复审的 3 个阻塞项 + 2 条建议**。
+
+### 阻塞项
+
+1. **零件安装器规格校验可绕过（Windows 命令注入面）**：`isSafeSpec` 的 `github:` / `https?://` 分支没有结尾锚点，
+   `https://example.com/x&calc` 能通过并送进 `cmd.exe /c`。改为整串锚定白名单：
+   - `github:<owner>/<repo>`：两段各自字符集受限
+   - `http(s)://`：`new URL()` 解析，拒绝账号密码/非法主机名
+   - npm 包名（可带 `@scope/` 与 `@version`）：`^(@scope/)?name(@version)?$`
+   - 统一拒绝空白、控制字符与 shell 元字符（`& | ^ % < > " ' \` $ ( ) ! ; * \ ~`）以及 `..`
+2. **OneBot QQ 桥默认开启**：`lib/memory/qq.js` 的 `this.config.enabled !== false` 配合默认 `wsUrl=ws://127.0.0.1:3001`，
+   空配置一启动就持续重连本机 3001。改为 `=== true`（与 `lib/index.js` 的说明一致）。
+3. **联网/写盘披露仍不完整**：`community.json` 中英文描述、`locale/zh.json`、`locale/en.json`、README、DETAIL
+   补上：内置零件安装器（访问 GitHub/npm 并调用 `dsh plugin add/remove` 改写 profile）、
+   **默认开启的 edge-tts 在线语音回复**、双向的 QQ 机器人桥；README/DETAIL 的通道表加了「默认」列，
+   删掉「默认零外部依赖，数据不出本机」的说法。
+
+### 非阻塞建议（也修了）
+
+- `ulid()` 80bit 随机溢出顺延到下一毫秒时，编码用 `lastTime` 而不是原来的 `time`
+- `setup.js` 的 `sha256Of` 改为 1MB 流式读取，不再把 ~239MB 模型一次读进内存
+
+### 回归
+
+- 新增 `p43`（46 项）：规格白名单 22 个合法/非法样例、QQ 桥空配置不启用（含 `'yes'` 与空 wsUrl）、
+  ulid 同毫秒 3000 个唯一且递增、SHA 校验通过跳过下载、locale 与市场文案披露检查
+- 全量 **46 个套件全绿**
+
+---
+
 ## 2.21.0 — 2026-12-16
 
 主题：**按市场 PR #290 复审意见修完阻塞项**。

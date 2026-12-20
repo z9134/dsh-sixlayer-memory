@@ -11,7 +11,7 @@
 dsh plugin --profile desktop add dsh-sixlayer-memory
 ```
 
-**当前版本**：2.21.0 · **38 个工具** · schema v9 · 零外部依赖 · 回归 45 个套件全绿
+**当前版本**：2.21.1 · **38 个工具** · schema v9 · 零外部依赖 · 回归 46 个套件全绿
 
 > ⚠️ **插件市场里的版本可能滞后**（市场索引由人工合并 PR，目前停在较早的版本）。
 > 想装最新的，直接用上面那行 `dsh plugin add dsh-sixlayer-memory`——它从 npm 取，永远是最新版。
@@ -243,18 +243,20 @@ New-Item -ItemType Junction -Path "$env:USERPROFILE\.dsh\profiles\desktop\node_m
 
 ### 数据会去哪里（如实披露）
 
-记忆库本身只在本机（SQLite），但插件里有几条**你主动打开**才会走的网络通道：
+记忆库存本机（SQLite）。插件里会联网的通道如下，**其中语音回复默认开启**：
 
-| 通道 | 什么时候走 | 发到什么 |
-|---|---|---|
-| 语音转写（云端） | 把热键动作切成 `asr` 并配置了 DeepSeek key 时 | 录下的音频 → `api.deepseek.com`；key 从 `~/.dsh/.credentials.yaml` 或环境变量读 |
-| 模型下载 | `mem_setup({ action: 'install' })` 时 | 从 `hf-mirror.com` 下载约 280 MB 模型（带 SHA-256 校验） |
-| 零件安装 | 面板里装零件时 | 走本机 `dsh plugin add/remove` → GitHub / npm |
-| 通知 | 配置了 `meta/smtp.json` 或飞书 webhook 时 | SMTP 邮件 / 飞书机器人 |
-| QQ 机器人 | 配置并启用后 | QQ 开放平台网关 |
-| 语音回复 | 语音提问后 5 分钟内 | edge-tts 合成（微软服务） |
+| 通道 | 默认 | 什么时候走 | 发到什么 |
+|---|---|---|---|
+| 语音转写（云端） | 关 | 把热键动作切成 `asr` 并配置了 DeepSeek key 时 | 录下的音频 → `api.deepseek.com`；key 从 `~/.dsh/.credentials.yaml` 或环境变量读 |
+| 模型下载 | 关 | `mem_setup({ action: 'install' })` 时 | 从 `hf-mirror.com` 下载约 280 MB 模型（字节数 + SHA-256 校验） |
+| 零件安装 | 关 | 面板里点安装零件时 | 走本机 `dsh plugin add/remove` → 访问 GitHub / npm，并改写 profile（`package.json` 的 dependencies 与 bundles） |
+| 通知 | 关（无配置则只写本地 outbox） | 配置了 `meta/smtp.json` 或飞书 webhook 时 | SMTP 邮件 / 飞书机器人 |
+| QQ 机器人桥（双向） | 关 | `config.qq.enabled === true` 或 `qqOfficial` 配置启用时 | 连本地 OneBot WebSocket（默认 `ws://127.0.0.1:3001`）或 QQ 开放平台网关；既能收也能回消息 |
+| 语音回复（edge-tts） | **开**（`tts.enabled !== false`） | 语音提问后的 5 分钟内，把你的回复文本发去合成 | 微软 Edge TTS（`speech.platform.bing.com`），合成后本地播放 |
+| 桌宠对话接口 | 关（装了 dsh-pet 才有） | 按住 `Alt+C` 说话时 | 本机 `127.0.0.1` 的 dsh-pet 对话接口（不出本机） |
 
-默认路径下**不联网**：本地语音模型、本地记忆、无自动上报。
+不想让语音被念出来：面板「语音」页签里关掉朗读，或配置 `tts.enabled: false`。
+其余通道不开就没有出站请求；无自动上报。
 
 ### 平台依赖
 
