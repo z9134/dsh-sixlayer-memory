@@ -82,12 +82,13 @@ if (devices.length > 0) {
   }
 }
 
-// ---------- 5. 真实转写（SAPI 合成一句中文） ----------
+// ---------- 5. 真实转写（SAPI 合成一句中文；仅 Windows） ----------
 const wav = path.join(tmp, 'speech.wav')
-try {
-  execFileSync(
-    'powershell.exe',
-    ['-NoProfile', '-Command', `
+if (process.platform === 'win32') {
+  try {
+    execFileSync(
+      'powershell.exe',
+      ['-NoProfile', '-Command', `
 Add-Type -AssemblyName System.Speech
 $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
 $v = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -like 'zh*' } | Select-Object -First 1
@@ -97,10 +98,13 @@ $s.SetOutputToWaveFile('${wav.replace(/\\/g, '\\\\')}')
 $s.Speak('帮我看一下后室第三关怎么走')
 $s.Dispose()
 `],
-    { windowsHide: true, timeout: 30000 },
-  )
-} catch {
-  /* 没中文语音就跳过 */
+      { windowsHide: true, timeout: 30000 },
+    )
+  } catch {
+    /* 没中文语音就跳过 */
+  }
+} else {
+  console.log('  (跳过 SAPI 合成：非 Windows 平台)')
 }
 
 const realKey = loadDeepSeekKey({})
@@ -122,7 +126,11 @@ const noKey = await transcribe({ file: wav || 'x', apiKey: '' })
 ok('转写：没 key → 明确报错而不是崩', noKey.ok === false && /key/i.test(noKey.reason), noKey.reason)
 const badFile = await transcribe({ file: path.join(tmp, 'nope.wav'), apiKey: 'sk-x' })
 ok('转写：文件不存在 → 报错', badFile.ok === false && /不存在/.test(badFile.reason), badFile.reason)
-const local = await transcribeLocal({ file: 'x.wav', command: `powershell -NoProfile -Command "Write-Output '本地结果'"` })
+// 跨平台：用 node 自己当"本地识别命令"，不依赖 powershell
+const local = await transcribeLocal({
+  file: 'x.wav',
+  command: `"${process.execPath}" -e "console.log('本地结果')"`,
+})
 ok('本地保底：能取到 stdout 第一行', local.ok === true && local.text === '本地结果', JSON.stringify(local))
 const noLocal = await transcribeLocal({ file: 'x.wav', command: '' })
 ok('本地保底：没配命令时报错不崩', noLocal.ok === false)

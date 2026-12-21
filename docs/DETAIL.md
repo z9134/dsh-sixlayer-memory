@@ -105,6 +105,7 @@ Apart from the spoken reply, no channel makes outbound requests unless enabled.
 - DSH `>=0.2.0-rc.1 <0.4.0-0`
 - Optional: `dsh-pet` (pet bridge), `ffmpeg` (voice and screenshots; bundled with DSH Desktop)
 - Speech models are downloaded separately: streaming ~53MB + SenseVoice ~228MB into `~/.dsh/memory-core/models/`, never shipped in the package
+- Local streaming ASR also needs the `sherpa-onnx-node` runtime installed (`mem_setup` only fetches models); spoken replies rely on `dsh-pet`'s `@andresaya/edge-tts` — without it you get text only
 
 ## FAQ
 

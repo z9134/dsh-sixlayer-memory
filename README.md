@@ -11,7 +11,7 @@
 dsh plugin --profile desktop add dsh-sixlayer-memory
 ```
 
-**当前版本**：2.21.1 · **38 个工具** · schema v9 · 零外部依赖 · 回归 46 个套件全绿
+**当前版本**：2.21.2 · **38 个工具** · schema v9 · 零外部依赖 · 回归 46 个套件全绿
 
 > ⚠️ **插件市场里的版本可能滞后**（市场索引由人工合并 PR，目前停在较早的版本）。
 > 想装最新的，直接用上面那行 `dsh plugin add dsh-sixlayer-memory`——它从 npm 取，永远是最新版。
@@ -262,6 +262,10 @@ New-Item -ItemType Junction -Path "$env:USERPROFILE\.dsh\profiles\desktop\node_m
 
 语音/截图/热键/模型补装只在 **Windows** 上可用（需要 `ffmpeg.exe`、`powershell.exe`、`cmd.exe`、`curl.exe`）；
 记忆、检索、审计链在 macOS / Linux 也能跑。
+
+装完还差两步才能出声（常见疑问）：
+- **本地流式识别**需要另装 `sherpa-onnx-node` 运行时（`mem_setup` 只下载模型，不装运行时）：`cd ~/.dsh/memory-core/runtime && npm i sherpa-onnx-node`
+- **语音朗读**（edge-tts）依赖 `dsh-pet` 装的 `@andresaya/edge-tts`（会去 `~/.dsh/memory-core/runtime`、profile 的 `node_modules` 里找）；没装就只出文字不朗读
 
 ---
 

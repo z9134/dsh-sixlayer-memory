@@ -17,16 +17,18 @@ const VERSION = process.argv[2] || ''
 // 文案要如实：哪些通道会联网、默认开没开、哪个平台能用，都写进来
 const DESC_ZH =
   '会先审后记、带哈希链的本地记忆：每轮按你的话自动召回，写入先过闸门待审，凭证级内容不进检索。' +
-  '另带按住说话（本地流式识别，可选 SenseVoice 终稿重解、截图、开口即打断）与桌宠联动。' +
-  '记忆数据存本机；会联网的通道：云端 ASR 会上传录音到 api.deepseek.com（需切到 asr 并配 key）、' +
+  '另带按住说话（本地流式识别，可选 SenseVoice 终稿重解、截图、开口即打断；需另装 sherpa-onnx-node 运行时 + mem_setup 下载的本地模型）与桌宠联动。' +
+  '记忆数据存本机；会联网的通道：云端 ASR 上传录音到 api.deepseek.com（需切 asr 并配 key）、' +
   'mem_setup 从 hf-mirror.com 下载模型（SHA-256 校验）、内置零件安装器访问 GitHub/npm 并调用 dsh plugin add/remove 改写 profile、' +
-  'SMTP/飞书通知、双向的 QQ 机器人桥、以及默认开启的 edge-tts 在线语音回复（语音提问后把回复文本发往微软 Edge TTS，可在面板关闭）。语音/截图/热键仅 Windows。'
+  'SMTP/飞书通知、双向 QQ 机器人桥（以上均可选），以及默认开启的 edge-tts 在线语音回复' +
+  '（语音提问后 5 分钟内把回复文本发往微软 Edge TTS，可在面板「语音」页签关闭；语音朗读依赖 dsh-pet 的 @andresaya/edge-tts）。语音/截图/热键仅 Windows。'
 const DESC_EN =
   'Local, auditable long-term memory with query-aware recall and a review gate for untrusted writes; credentials never enter recall. ' +
-  'Ships hold-to-talk voice (offline streaming ASR, optional SenseVoice final pass, screenshots, barge-in) and a desktop-pet bridge. ' +
-  'Memory stays on disk; network paths: cloud ASR uploads audio to api.deepseek.com (opt-in via asr + key), ' +
+  'Ships hold-to-talk voice (offline streaming ASR, optional SenseVoice final pass, screenshots, barge-in; needs sherpa-onnx-node runtime plus local models fetched by mem_setup) and a desktop-pet bridge. ' +
+  'Memory stays on disk. Network paths (all opt-in except spoken replies): cloud ASR uploads audio to api.deepseek.com (after switching to asr with a key), ' +
   'mem_setup downloads models from hf-mirror.com (SHA-256 checked), the built-in parts installer reaches GitHub/npm and runs dsh plugin add/remove to edit the profile, ' +
-  'SMTP/Feishu notifications, a two-way QQ bot bridge, and edge-tts online spoken replies (on by default after a voice question; can be turned off in the panel). Voice/screenshot/hotkey are Windows-only.'
+  'SMTP/Feishu notifications, a two-way QQ bot bridge, and edge-tts online spoken replies, which are ON by default: ' +
+  'within 5 minutes after a voice question the reply text is sent to Microsoft Edge TTS (turn off in the panel voice tab; playback relies on dsh-pet\'s @andresaya/edge-tts). Voice/screenshot/hotkey are Windows-only.'
 
 const H = { authorization: `Bearer ${TOKEN}`, accept: 'application/vnd.github+json', 'user-agent': 'upd', 'x-github-api-version': '2022-11-28' }
 const API = 'https://api.github.com'

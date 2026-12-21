@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
-import { isSafeSpec } from '../lib/parts/installer.js'
+import { isSafeSpec, isSafeNpmName, uninstallPart } from '../lib/parts/installer.js'
 import { QqBridge, createQqBridge } from '../lib/memory/qq.js'
 import { ulid } from '../lib/memory/util.js'
 import { downloadModel } from '../lib/memory/setup.js'
@@ -107,8 +107,40 @@ for (const [label, text] of [
 const marketSrc = fs.readFileSync('tools/update-market-entry.mjs', 'utf8')
 ok('市场文案：提到零件安装器', /零件安装器/.test(marketSrc) && /parts installer/.test(marketSrc))
 ok('市场文案：提到 edge-tts 默认开启', /edge-tts/.test(marketSrc) && /默认开启/.test(marketSrc))
-ok('市场文案：QQ 写成双向桥', /双向的 QQ 机器人桥/.test(marketSrc) && /two-way QQ/i.test(marketSrc))
+ok('市场文案：QQ 写成双向桥', /双向(.的)? QQ 机器人桥/.test(marketSrc) && /two-way QQ/i.test(marketSrc))
 
+// ---------- 6. 卸载入口也过包名校验（12-20 复审阻塞项） ----------
+ok('isSafeNpmName：pkg', isSafeNpmName('some-plugin') === true)
+ok('isSafeNpmName：@scope/pkg', isSafeNpmName('@scope/pkg') === true)
+ok('isSafeNpmName：pkg&calc 被拒', isSafeNpmName('pkg&calc') === false)
+ok('isSafeNpmName：带空白被拒', isSafeNpmName('pkg x') === false)
+ok('isSafeNpmName：带版本号被拒（卸载不该带 @version）', isSafeNpmName('pkg@1.0.0') === false)
+ok('isSafeNpmName：github: 规格被拒', isSafeNpmName('github:a/b') === false)
+ok('isSafeNpmName：https URL 被拒', isSafeNpmName('https://x.com/a') === false)
+
+const unDir = fs.mkdtempSync(path.join(os.tmpdir(), 'p43-un-'))
+const unProf = path.join(unDir, 'profiles', 'desktop')
+fs.mkdirSync(unProf, { recursive: true })
+fs.writeFileSync(path.join(unProf, 'package.json'), JSON.stringify({ name: 'p', dependencies: {}, dsh: { profile: { bundles: [] } } }), 'utf8')
+let unThrew = false
+let unMsg = ''
+try {
+  await uninstallPart({ name: 'pkg&calc', profile: 'desktop', dshHome: unDir })
+} catch (e) {
+  unThrew = true
+  unMsg = e.message
+}
+ok('卸载：pkg&calc 被拒绝（不调用 CLI）', unThrew && /不合法/.test(unMsg), unMsg)
+let unThrew2 = false
+try {
+  await uninstallPart({ name: 'pkg;calc', profile: 'desktop', dshHome: unDir })
+} catch {
+  unThrew2 = true
+}
+ok('卸载：pkg;calc 被拒绝', unThrew2)
+ok('卸载：被拒时没有改 profile 的 bundles', JSON.parse(fs.readFileSync(path.join(unProf, 'package.json'), 'utf8')).dsh.profile.bundles.length === 0)
+
+fs.rmSync(unDir, { recursive: true, force: true })
 fs.rmSync(dir, { recursive: true, force: true })
 fs.rmSync(tmp, { recursive: true, force: true })
 console.log(`\nP43 ${fail === 0 ? 'OK' : 'FAIL'}  pass=${pass} fail=${fail}`)

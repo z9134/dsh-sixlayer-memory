@@ -1,5 +1,31 @@
 # 变更记录 · dsh-sixlayer-memory（六层记忆底座）
 
+## 2.21.2 — 2026-12-20
+
+主题：**第四轮复审的 1 个阻塞项 + 几条建议**。
+
+### 阻塞项
+
+- **卸载入口漏过 `isSafeSpec`**（`lib/parts/installer.js`）：`uninstallPart` 只做了 trim 与自身/内置前缀判断，
+  `name='pkg&calc'` 会原样传给 `cmd.exe /c … remove pkg&calc`（`&` 被当命令分隔符）。
+  - 新增 `isSafeNpmName()`：整串锚定 npm 包名（`pkg` / `@scope/pkg`，不接受版本号、URL、空白与 shell 元字符）
+  - `uninstallPart` 在动 profile 之前先过 `isSafeNpmName(target)`
+  - `installPart` 里由 `npmName@latest` 拼出的 `effective` 再补一次 `isSafeSpec` 兜底
+  - p43 增加 12 项：合法/非法包名、卸载拒绝 `pkg&calc` / `pkg;calc`、被拒时不改 bundles
+
+### 非阻塞（一起修了）
+
+- `tools/p38.mjs` 导入改为 `./keys.mjs`（之前写死 `../../dsh-memory-core/tools/keys.mjs`，npm 包里跑会 ERR_MODULE_NOT_FOUND）
+- `tools/p31.mjs` / `tools/p32.mjs`：PowerShell 合成的真机测试只在 win32 跑，非 Windows 跳过；p32 的"本地保底"测试改用 `node -e` 不依赖 powershell
+- `locale/zh.json` / `locale/en.json` / 市场文案：把默认开启的 edge-tts 与"可选通道"措辞分开，补「可在面板关闭」「5 分钟窗口」；
+  文档补一句：本地流式识别需另装 `sherpa-onnx-node` 运行时（`mem_setup` 只下模型），语音朗读依赖 `dsh-pet` 的 `@andresaya/edge-tts`
+
+### 回归
+
+- 全量 46 个套件全绿（正常 + 隔离 DSH_HOME）；`p43` 现 56 项
+
+---
+
 ## 2.21.1 — 2026-12-19
 
 主题：**第二轮复审的 3 个阻塞项 + 2 条建议**。

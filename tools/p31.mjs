@@ -68,8 +68,10 @@ ${downs}; Start-Sleep -Milliseconds ${Number(holdMs) || 500}; ${ups}
   execFileSync('powershell.exe', ['-NoProfile', '-Command', script], { windowsHide: true, timeout: 20000 })
 }
 
-const events = []
-const listener = new HotkeyListener({ key: 'Ctrl+Alt+Shift+F11', action: 'none', onEvent: (ev) => events.push(ev) })
+// Windows 真机部分（powerShell 合成按键 + RegisterHotKey）只在 win32 跑；其他平台跳过，保留解析与配置测试
+if (process.platform === 'win32') {
+  const events = []
+  const listener = new HotkeyListener({ key: 'Ctrl+Alt+Shift+F11', action: 'none', onEvent: (ev) => events.push(ev) })
 const started = listener.start()
 ok('启动：返回 ok', started.ok === true, JSON.stringify(started))
 
@@ -116,6 +118,9 @@ if (ptt.state === 'ready') {
   ok('PTT：down 在 up 之前', pttEvents.indexOf('down') < pttEvents.indexOf('up'), JSON.stringify(pttEvents))
 }
 ptt.stop()
+} else {
+  console.log('  (跳过真机热键测试：非 Windows 平台)')
+}
 
 // ---------- 6. 配置三层合并 ----------
 import fs from 'node:fs'

@@ -116,6 +116,7 @@ mem_hotkey({ action: 'asr' })       # DeepSeek 云端（说完一次性出，更
 - DSH `>=0.2.0-rc.1 <0.4.0-0`
 - 可选依赖：`dsh-pet`（桌宠联动）；`ffmpeg`（语音与截图，DSH 桌面版自带）
 - 语音模型需单独下载：流式约 53MB、终稿 SenseVoice 约 228MB（放 `~/.dsh/memory-core/models/`），不随插件包发布
+- 本地识别需另装 `sherpa-onnx-node` 运行时（`mem_setup` 只下载模型）；语音朗读依赖 `dsh-pet` 的 `@andresaya/edge-tts`，没装就只出文字
 
 ## 常见问题
 

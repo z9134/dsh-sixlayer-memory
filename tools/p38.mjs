@@ -10,7 +10,7 @@ import {
   streamModelTargetDir,
   downloadModel,
 } from '../lib/memory/setup.js'
-import { describe, readKeys, redact } from '../../dsh-memory-core/tools/keys.mjs'
+import { describe, readKeys, redact } from './keys.mjs'
 
 let pass = 0
 let fail = 0
