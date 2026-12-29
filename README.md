@@ -11,7 +11,7 @@
 dsh plugin --profile desktop add dsh-sixlayer-memory
 ```
 
-**当前版本**：2.21.2 · **38 个工具** · schema v9 · 零外部依赖 · 回归 46 个套件全绿
+**当前版本**：2.21.3 · **38 个工具** · schema v9 · 零外部依赖 · 回归 46 个套件全绿
 
 > ⚠️ **插件市场里的版本可能滞后**（市场索引由人工合并 PR，目前停在较早的版本）。
 > 想装最新的，直接用上面那行 `dsh plugin add dsh-sixlayer-memory`——它从 npm 取，永远是最新版。
@@ -257,6 +257,9 @@ New-Item -ItemType Junction -Path "$env:USERPROFILE\.dsh\profiles\desktop\node_m
 
 不想让语音被念出来：面板「语音」页签里关掉朗读，或配置 `tts.enabled: false`。
 其余通道不开就没有出站请求；无自动上报。
+
+**数据目录**：默认 `~/.dsh/memory-core-data`（仓库旁的 `dsh-memory-data` 存在时优先）；自定义 `DSH_HOME` 时数据仍写在这个默认位置，除非配了 `config.dataDir` 或环境变量 `DSH_MEMORY_DATA_DIR`。
+**云端 ASR 的 key**：`asr` 模式没单独配 `config.asr.apiKey` 时，会复用宿主 `.credentials.yaml` / 环境变量里的 `DEEPSEEK_API_KEY`（也就是把音频发到 `api.deepseek.com` 时用的那个）。
 
 ### 平台依赖
 

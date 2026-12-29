@@ -50,9 +50,10 @@ try {
 }
 ok('ctx.get 抛异常时不崩', crashed === false)
 
-// ---------- 4. engines 已经放开到 0.3 ----------
+// ---------- 4. engines 已放开到 0.4（当前宿主 0.4.0-rc.1 必须能装） ----------
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'))
-ok('engines.dsh 允许 0.3', /<0\.4\.0/.test(pkg.engines.dsh), pkg.engines.dsh)
+ok('engines.dsh 允许 0.3', /<0\.4\.0|<0\.5\.0/.test(pkg.engines.dsh), pkg.engines.dsh)
+ok('engines.dsh 允许当前宿主 0.4.0-rc.1', /<0\.5\.0-0/.test(pkg.engines.dsh), pkg.engines.dsh)
 ok('engines.dsh 仍要求 0.2 起', />=0\.2\.0/.test(pkg.engines.dsh), pkg.engines.dsh)
 
 // ---------- 5. 体检把宿主项并进去 ----------

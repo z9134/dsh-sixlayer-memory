@@ -84,6 +84,8 @@ mem_hotkey({ action: 'asr' })       # DeepSeek cloud ASR (accurate, returns afte
 - **Screenshots stay local** unless you hold the hotkey to ask a question
 - **Loopback-only HTTP**: the panel fallback route accepts loopback addresses/hosts, same-origin Origin, JSON only, bodies ≤ 1MB
 - **No shell for local commands**: local ASR commands are split into argv and spawned directly; an empty QQ allowlist rejects everyone
+- **Data directory**: defaults to `~/.dsh/memory-core-data` (or a sibling `dsh-memory-data` next to the repo); with a custom `DSH_HOME` data still goes to that default unless `dataDir` / `DSH_MEMORY_DATA_DIR` is set
+- **Cloud ASR key**: in `asr` mode without `asr.apiKey`, the host's `DEEPSEEK_API_KEY` (`.credentials.yaml` or env) is reused
 
 ### Network paths
 
@@ -102,7 +104,7 @@ Apart from the spoken reply, no channel makes outbound requests unless enabled.
 
 - Memory / recall / audit: Windows, macOS, Linux
 - Voice, screenshots, hotkey, model install: **Windows only** (`ffmpeg.exe`, `powershell.exe`, `cmd.exe`, `curl.exe`)
-- DSH `>=0.2.0-rc.1 <0.4.0-0`
+- DSH `>=0.2.0-rc.1 <0.5.0-0` (includes the current 0.4.0-rc.1)
 - Optional: `dsh-pet` (pet bridge), `ffmpeg` (voice and screenshots; bundled with DSH Desktop)
 - Speech models are downloaded separately: streaming ~53MB + SenseVoice ~228MB into `~/.dsh/memory-core/models/`, never shipped in the package
 - Local streaming ASR also needs the `sherpa-onnx-node` runtime installed (`mem_setup` only fetches models); spoken replies rely on `dsh-pet`'s `@andresaya/edge-tts` — without it you get text only

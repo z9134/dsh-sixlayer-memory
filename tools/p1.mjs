@@ -20,7 +20,8 @@ function check(name, ok, detail = '') {
 }
 
 // ---------- 1. 真实库副本：v3 → v4 迁移 ----------
-const realDb = 'D:/001/CH002/dsh-memory-data/db/memory.db'
+// 用环境变量指定旧库（不存在就跳过迁移用例，不依赖任何作者本机路径）
+const realDb = process.env.DSH_MEMORY_LEGACY_DB || path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'memory-core-data', 'db', 'memory.db')
 if (fs.existsSync(realDb)) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'memcore-p1-mig-'))
   try {

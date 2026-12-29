@@ -95,6 +95,8 @@ mem_hotkey({ action: 'asr' })       # DeepSeek 云端（说完一次性出，更
 - **截图不上传**：除非你按住热键提问，否则帧只停留在本地临时目录；提问时截图以本地路径附上
 - **本机 HTTP 围栏**：面板用的回落路由只接受回环地址 + 回环 Host + 同源 Origin + JSON，请求体 ≤ 1MB
 - **命令不经 shell**：本地识别命令拆成 argv 直接执行；QQ 白名单为空时拒绝所有消息
+- **数据目录**：默认 `~/.dsh/memory-core-data`（仓库旁的 `dsh-memory-data` 存在时优先）；自定义 `DSH_HOME` 时数据仍在默认位置，除非配了 `dataDir` 或 `DSH_MEMORY_DATA_DIR`
+- **云端 ASR 的 key**：`asr` 模式没单独配 `asr.apiKey` 时复用宿主 `.credentials.yaml` / 环境变量里的 `DEEPSEEK_API_KEY`
 
 ### 会联网的通道
 
@@ -113,7 +115,7 @@ mem_hotkey({ action: 'asr' })       # DeepSeek 云端（说完一次性出，更
 
 - 记忆/检索/审计：Windows / macOS / Linux
 - 语音、截图、热键、模型补装：**仅 Windows**（依赖 `ffmpeg.exe`、`powershell.exe`、`cmd.exe`、`curl.exe`）
-- DSH `>=0.2.0-rc.1 <0.4.0-0`
+- DSH `>=0.2.0-rc.1 <0.5.0-0`（含当前 0.4.0-rc.1）
 - 可选依赖：`dsh-pet`（桌宠联动）；`ffmpeg`（语音与截图，DSH 桌面版自带）
 - 语音模型需单独下载：流式约 53MB、终稿 SenseVoice 约 228MB（放 `~/.dsh/memory-core/models/`），不随插件包发布
 - 本地识别需另装 `sherpa-onnx-node` 运行时（`mem_setup` 只下载模型）；语音朗读依赖 `dsh-pet` 的 `@andresaya/edge-tts`，没装就只出文字

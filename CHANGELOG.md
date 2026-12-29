@@ -1,5 +1,26 @@
 # 变更记录 · dsh-sixlayer-memory（六层记忆底座）
 
+## 2.21.3 — 2026-12-29
+
+主题：**放宽 `engines.dsh` 上限，支持当前宿主 0.4.0-rc.1**。
+
+### 阻塞项（第五轮复审）
+
+- `package.json` 的 `engines.dsh` 从 `>=0.2.0-rc.1 <0.4.0-0` 改为 `>=0.2.0-rc.1 <0.5.0-0`
+  - 当前 npm `@deepseek-ai/dsh` 的 `latest` 已是 **0.4.0-rc.1**，旧区间用 `includePrerelease` 判定为 false，宿主会以为不兼容拒绝安装
+
+### 顺手改的文档与小问题
+
+- README / DETAIL 补充：默认数据目录 `~/.dsh/memory-core-data`（自定义 `DSH_HOME` 时仍在默认位置，除非 `dataDir`/`DSH_MEMORY_DATA_DIR`）；`asr` 模式没配 `asr.apiKey` 时复用宿主 `DEEPSEEK_API_KEY`
+- `tools/p1.mjs` 的"真实库迁移"用例不再写死作者本机路径：改读 `DSH_MEMORY_LEGACY_DB` 或 `$DSH_HOME/memory-core-data/db/memory.db`（不存在就跳过）
+- CHANGELOG 2.21.2 里 p43 新增断言数更正为 10 项（46 → 56）
+
+### 回归
+
+- 全量 46 个套件全绿（正常 + 隔离 DSH_HOME）
+
+---
+
 ## 2.21.2 — 2026-12-20
 
 主题：**第四轮复审的 1 个阻塞项 + 几条建议**。
@@ -11,7 +32,7 @@
   - 新增 `isSafeNpmName()`：整串锚定 npm 包名（`pkg` / `@scope/pkg`，不接受版本号、URL、空白与 shell 元字符）
   - `uninstallPart` 在动 profile 之前先过 `isSafeNpmName(target)`
   - `installPart` 里由 `npmName@latest` 拼出的 `effective` 再补一次 `isSafeSpec` 兜底
-  - p43 增加 12 项：合法/非法包名、卸载拒绝 `pkg&calc` / `pkg;calc`、被拒时不改 bundles
+  - p43 增加 10 项（46 → 56）：合法/非法包名、卸载拒绝 `pkg&calc` / `pkg;calc`、被拒时不改 bundles
 
 ### 非阻塞（一起修了）
 
