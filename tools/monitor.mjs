@@ -43,7 +43,7 @@ function loadState() {
 }
 
 async function snapshot() {
-  const snap = { ts: new Date().toISOString(), npm: null, github: null, market: null, issues: [], pr121: null }
+  const snap = { ts: new Date().toISOString(), npm: null, github: null, market: null, issues: [], marketPrs: null }
 
   try {
     const [day, week, range] = await Promise.all([
@@ -84,32 +84,40 @@ async function snapshot() {
     snap.github = { error: error.message }
   }
 
-  // 市场条目的源头 PR（合并后如果有新评论，说明有人对我们这条有话说）
+  // 我们发到市场仓库的 PR（开放 + 最近合并/关闭的），动态跟踪评论和 review
   try {
-    const comments = await got('https://api.github.com/repos/zhu1090093659/dsh-community-plugins/issues/121/comments?per_page=50')
-    const last = comments[comments.length - 1]
-    snap.pr121 = last
-      ? { count: comments.length, lastAt: last.created_at, lastBy: last.user?.login ?? '', excerpt: String(last.body ?? '').replace(/\s+/g, ' ').slice(0, 160) }
-      : { count: 0 }
-  } catch (error) {
-    snap.pr121 = { error: error.message }
-  }
-
-  // 版本号 PR：合并了没有 / 有没有人回话
-  try {
-    const pr = await got('https://api.github.com/repos/zhu1090093659/dsh-community-plugins/pulls/290')
-    const comments = await got('https://api.github.com/repos/zhu1090093659/dsh-community-plugins/issues/290/comments?per_page=50')
-    const last = comments[comments.length - 1]
-    snap.pr290 = {
-      state: pr.state,
-      merged: pr.merged,
-      mergeableState: pr.mergeable_state,
-      count: comments.length,
-      lastAt: last?.created_at ?? '',
-      lastBy: last?.user?.login ?? '',
+    const list = await got('https://api.github.com/repos/zhu1090093659/dsh-community-plugins/issues?creator=z9134&state=all&per_page=20')
+    const prs = (Array.isArray(list) ? list : []).filter((i) => i.pull_request).slice(0, 6)
+    const tracked = []
+    for (const pr of prs) {
+      let detail = null
+      let comments = []
+      let reviews = []
+      try { detail = await got(`https://api.github.com/repos/zhu1090093659/dsh-community-plugins/pulls/${pr.number}`) } catch { /* 详情失败不影响 */ }
+      try { comments = await got(`https://api.github.com/repos/zhu1090093659/dsh-community-plugins/issues/${pr.number}/comments?per_page=100`) } catch { /* 忽略 */ }
+      try { reviews = await got(`https://api.github.com/repos/zhu1090093659/dsh-community-plugins/pulls/${pr.number}/reviews?per_page=100`) } catch { /* 忽略 */ }
+      const last = Array.isArray(comments) && comments.length ? comments[comments.length - 1] : null
+      const lastReview = Array.isArray(reviews) && reviews.length ? reviews[reviews.length - 1] : null
+      tracked.push({
+        number: pr.number,
+        title: pr.title,
+        state: detail?.state ?? pr.state,
+        merged: Boolean(detail?.merged),
+        mergeableState: detail?.mergeable_state ?? '',
+        updatedAt: pr.updated_at,
+        count: Array.isArray(comments) ? comments.length : 0,
+        lastAt: last?.created_at ?? '',
+        lastBy: last?.user?.login ?? '',
+        excerpt: String(last?.body ?? '').replace(/\s+/g, ' ').slice(0, 160),
+        lastReviewAt: lastReview?.submitted_at ?? '',
+        lastReviewBy: lastReview?.user?.login ?? '',
+        lastReviewState: lastReview?.state ?? '',
+        lastReviewExcerpt: String(lastReview?.body ?? '').replace(/\s+/g, ' ').slice(0, 160),
+      })
     }
+    snap.marketPrs = tracked
   } catch (error) {
-    snap.pr290 = { error: error.message }
+    snap.marketPrs = { error: error.message }
   }
 
   try {
@@ -170,26 +178,33 @@ function render(prev, cur) {
     out.push(`issue 无新增（${cur.issues.length} 条待处理）`)
   }
 
-  // PR 新评论：合并后还有人说话，往往是要我们改东西
-  if (cur.pr121 && !cur.pr121.error) {
-    const prevAt = prev?.pr121?.lastAt ?? ''
-    if (!prev?.pr121) {
-      out.push(`市场 PR 评论 ${cur.pr121.count} 条（基线）`)
-    } else if (cur.pr121.lastAt && cur.pr121.lastAt !== prevAt) {
-      out.push(`市场 PR 有新评论：${cur.pr121.lastBy}「${cur.pr121.excerpt.slice(0, 90)}」`)
+  // 市场 PR：新增/状态变化/新评论/新 review
+  if (Array.isArray(cur.marketPrs)) {
+    const prevList = Array.isArray(prev?.marketPrs) ? prev.marketPrs : null
+    const statusOf = (p) => (p.merged ? '已合并' : p.state === 'closed' ? '已关闭' : '待合并')
+    if (!prevList) {
+      const open = cur.marketPrs.filter((p) => p.state === 'open').map((p) => `#${p.number} ${statusOf(p)}`)
+      out.push(`市场 PR：跟踪 ${cur.marketPrs.length} 个${open.length ? `（${open.join('、')}）` : ''}（基线）`)
+    } else {
+      for (const p of cur.marketPrs) {
+        const old = prevList.find((x) => x.number === p.number)
+        if (!old) {
+          out.push(`市场 PR 新增：#${p.number} ${p.title}（${statusOf(p)}）`)
+          continue
+        }
+        if (old.state !== p.state || old.merged !== p.merged) {
+          out.push(`市场 PR #${p.number} 状态变化：${statusOf(p)}`)
+        }
+        if (p.lastAt && p.lastAt !== old.lastAt && p.lastBy !== 'z9134') {
+          out.push(`市场 PR #${p.number} 有新评论：${p.lastBy}「${p.excerpt.slice(0, 90)}」`)
+        }
+        if (p.lastReviewAt && p.lastReviewAt !== old.lastReviewAt && p.lastReviewBy !== 'z9134') {
+          out.push(`市场 PR #${p.number} 有新 review：${p.lastReviewBy} ${p.lastReviewState}「${p.lastReviewExcerpt.slice(0, 90)}」`)
+        }
+      }
     }
-  }
-
-  // 版本号 PR：只报状态变化和新评论
-  if (cur.pr290 && !cur.pr290.error) {
-    const p = prev?.pr290
-    const now = cur.pr290.merged ? '已合并' : cur.pr290.state === 'closed' ? '已关闭' : '待合并'
-    if (!p || p.state !== cur.pr290.state || p.merged !== cur.pr290.merged) {
-      out.push(`版本号 PR #290：${now}`)
-    }
-    if (p && cur.pr290.lastAt && cur.pr290.lastAt !== p.lastAt) {
-      out.push(`  #290 有新评论：${cur.pr290.lastBy}`)
-    }
+  } else if (cur.marketPrs && cur.marketPrs.error) {
+    out.push(`市场 PR 读取失败：${cur.marketPrs.error}`)
   }
 
   if (cur.market && !cur.market.error) {
