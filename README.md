@@ -11,7 +11,7 @@
 dsh plugin --profile desktop add dsh-sixlayer-memory
 ```
 
-**当前版本**：2.21.3 · **38 个工具** · schema v9 · 零外部依赖 · 回归 46 个套件全绿
+**当前版本**：2.21.4 · **38 个工具** · schema v9 · 零外部依赖 · 回归 46 个套件全绿
 
 > ⚠️ **插件市场里的版本可能滞后**（市场索引由人工合并 PR，目前停在较早的版本）。
 > 想装最新的，直接用上面那行 `dsh plugin add dsh-sixlayer-memory`——它从 npm 取，永远是最新版。

@@ -1,5 +1,22 @@
 # 变更记录 · dsh-sixlayer-memory（六层记忆底座）
 
+## 2.21.4 — 2027-01-01
+
+主题：**月度维护：适配宿主 0.4.x 的 `assistant/message` 新载荷（正文在 `data.message.content`）**。
+
+### 修复
+
+- `lib/memory/lifecycle.js`：`turn/end` 解析助手回复时优先读 `ev.data.message.content`（0.4.0-rc.2 的 `assistant/message` 载荷是 `{turn, step, message, stream, usage}`），读不到再回退旧的 `ev.data.content`；
+  修复 0.4.0-rc.2 下 `onReply` 永远拿不到回复文本、语音对话不念回答的问题
+- `tools/p25.mjs`：补 2 项断言（28 → 30）——新载荷 `data.message.content` 能读到回复、旧载荷 `data.content` 仍兼容
+
+### 回归
+
+- preflight 10/10（G6/G8/G10 为等价复现：38 个工具 / 库 v9 ≤ 代码 v9 / 客户端 id 正确且 apply✓）
+- 46 个套件全绿（`node tools/verify-all.mjs` → VERIFY OK — 46 个套件全过）
+
+---
+
 ## 2.21.3 — 2026-12-29
 
 主题：**放宽 `engines.dsh` 上限，支持当前宿主 0.4.0-rc.1**。

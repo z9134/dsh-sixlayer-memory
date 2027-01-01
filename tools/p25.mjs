@@ -95,7 +95,14 @@ const spyStore = {
   },
 }
 const makeMsg = (input) => ({ id: 'm-' + Math.random().toString(36).slice(2), role: 'user', content: input.content, source: input.source })
-const dispose = attachLifecycle(ctx, { store: spyStore, config: {}, createUserMessage: makeMsg, diag: () => {} })
+let replies = []
+const dispose = attachLifecycle(ctx, {
+  store: spyStore,
+  config: {},
+  createUserMessage: makeMsg,
+  diag: () => {},
+  onReply: (text, meta) => replies.push({ text, ...meta }),
+})
 ok('挂载：两个监听器都装上', handlers.has('agent/pre-step') && handlers.has('session/event'))
 
 const decision = {
@@ -121,7 +128,7 @@ ok('召回：只在第 1 步注入', out3.messages.length === 1)
 const turnEvents = [
   { seq: 1, type: 'turn/start', data: { turn: 1 } },
   { seq: 2, type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: '以后数据库一律用 SQLite，不要再用 MySQL。' }] } },
-  { seq: 3, type: 'assistant/message', data: { turn: 1, message: { content: [] } } },
+  { seq: 3, type: 'assistant/message', data: { turn: 1, message: { content: [{ type: 'text', text: '好的，以后统一用 SQLite。' }] } } },
   { seq: 4, type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } },
 ]
 const session = { id: 's1', header: { origin: 'top-level' }, snapshotEvents: () => turnEvents }
@@ -133,6 +140,17 @@ ok('沉淀：进待审队列而不是 active', pendingRow.some((row) => String(r
 // 重复事件不重复写
 await handlers.get('session/event')(session, { seq: 4, type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } })
 ok('沉淀：同一轮去重', writeCalls.length === 1)
+ok('回复：宿主 0.4 形状（data.message.content）能读到助手回复', replies.length === 1 && replies[0].text === '好的，以后统一用 SQLite。' && replies[0].turn === 1, JSON.stringify(replies))
+
+// 旧宿主形状（正文直接在 data.content）仍兼容
+const legacyEvents = [
+  { seq: 11, type: 'turn/start', data: { turn: 2 } },
+  { seq: 12, type: 'assistant/message', data: { turn: 2, content: [{ type: 'text', text: '旧形状回复' }] } },
+  { seq: 13, type: 'turn/end', data: { turn: 2, reason: { kind: 'completed' } } },
+]
+const legacySession = { id: 's1', header: { origin: 'top-level' }, snapshotEvents: () => legacyEvents }
+await handlers.get('session/event')(legacySession, { seq: 13, type: 'turn/end', data: { turn: 2, reason: { kind: 'completed' } } })
+ok('回复：旧形状（data.content）仍兼容', replies.length === 2 && replies[1].text === '旧形状回复' && replies[1].turn === 2, JSON.stringify(replies))
 
 // 失败不打断：store.search 抛错时仍返回原 decision
 const boomStore = { ...spyStore, search: () => { throw new Error('fts broken') } }
